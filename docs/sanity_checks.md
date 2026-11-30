@@ -80,7 +80,7 @@ bonds. Scanning all 38 bundled adsorbates:
 
 - at `1.20`, `*CHOH` is disconnected (its placeholder C-H sits at 1.295 A);
 - at `1.25`, **all 38 references are connected** and no spurious bonds appear;
-- spurious 1,3 bonds first appear at `>= 1.30` (in `*OCCO`, `*ONNO`).
+- spurious 1,3 bonds first appear at `>= 1.30` (in `*OCCO`, `*N2O2`).
 
 So the default is **`graph_tol = 1.25`**, on the plateau. Both the reference
 and the relaxed adsorbate use the same value (constant
@@ -191,7 +191,7 @@ Tighten only if junk slips through.
   C-O and one C-H bonds of `*OCHO`) is unchanged whether the molecule binds
   through one atom or two.
 - **Crude reference geometries.** A few polyatomic coupling intermediates
-  (`*OCCO`, `*ONNO`, `*CCHO`) have placeholder geometries with borderline
+  (`*OCCO`, `*N2O2`, `*CCHO`) have placeholder geometries with borderline
   bonds. If layer 2b false-rejects one of these, it is logged in
   `rejected.json` with a clear reason and can be tuned via `graph_tol` -- the
   fragmentation check (2a) is unaffected and still catches dissociation.

@@ -215,7 +215,7 @@ def has_reasonable_distances(atoms: Atoms, scale: float = 0.5) -> bool:
 # the relaxed adsorbate. A bond connects i, j when their separation is within
 # _ADSORBATE_BOND_TOL * (r_cov_i + r_cov_j). Both sides MUST use the same value.
 # Calibrated at 1.25: at this value every bundled adsorbate's reference graph is
-# a single connected component, while spurious 1,3 bonds (e.g. in *OCCO/*ONNO)
+# a single connected component, while spurious 1,3 bonds (e.g. in *OCCO/*N2O2)
 # only appear at >= 1.30. See docs/sanity_checks.md.
 _ADSORBATE_BOND_TOL = 1.25
 
@@ -588,7 +588,7 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
     - 'co_to_ch3oh'  : *CO → *CHO → *CHOH → *CH2OH → CH3OH(g)     (Cu)
     - 'co2_to_ch4'   : CO2 → CH4 full pathway on Cu
     - 'co2_to_ch3oh' : CO2 → CH3OH full pathway on Cu
-    - 'co2_to_c2h4'  : 2 *CO → *OCCO → … → C2H4(g)          (Cu C–C coupling)
+    - 'co_to_c2h4'   : 2 *CO → *OCCO → *CCHO → C2H4(g)      (Cu C–C coupling)
 
     Each intermediate is a Pymatgen Molecule (X is binding atom at index 0)
 
@@ -1039,21 +1039,14 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
         ],
     ))
 
+    # Starts from *CO like co_to_ch4 / co_to_ch3oh (CO2 → *CO is co2_to_co);
+    # steps mirror CO2RR_PATHWAYS["co_to_c2h4"] in workchains/co2rr.py one-to-one.
     _reg(ReactionPathway(
-        name="co2_to_c2h4",
-        description="CO2 → C2H4 via CO dimerisation on Cu",
-        overall_reaction="2 CO2 + 12(H+ + e-) → C2H4 + 4 H2O",
+        name="co_to_c2h4",
+        description="Further reduction of *CO to ethylene via CO dimerisation on Cu",
+        overall_reaction="2 *CO + 8(H+ + e-) → C2H4 + 2 H2O",
         selectivity_metals=["Cu"],
         steps=[
-            ReactionStep(
-                reactant="CO2_ads", product="COOH",
-                step_type="electrochemical", electrons=-1, protons=1,
-            ),
-            ReactionStep(
-                reactant="COOH", product="CO",
-                step_type="electrochemical", electrons=-1, protons=1,
-                released=["H2O"],
-            ),
             ReactionStep(
                 reactant="CO", product="OCCO",
                 step_type="chemical", electrons=0, protons=0,
@@ -1061,17 +1054,15 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
             ),
             ReactionStep(
                 reactant="OCCO", product="CCHO",
-                step_type="electrochemical", electrons=-1, protons=1,
+                step_type="electrochemical", electrons=-3, protons=3,
+                released=["H2O"],
+                notes="three (H+ + e-) transfers lumped into one step",
             ),
             ReactionStep(
-                reactant="CCHO", product="C2H4_ads",
-                step_type="chemical", electrons=0, protons=0,
-                notes="multiple H+/e- transfers collapsed; treated as chemical for pathway bookkeeping",
-            ),
-            ReactionStep(
-                reactant="C2H4_ads", product="CO",
-                step_type="chemical", electrons=0, protons=0,
-                released=["C2H4"],
+                reactant="CCHO", product="CO",  # product = bare surface marker
+                step_type="electrochemical", electrons=-5, protons=5,
+                released=["C2H4", "H2O"],
+                notes="five (H+ + e-) transfers lumped into one step; C2H4 desorbs",
             ),
         ],
     ))
@@ -1118,10 +1109,10 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
     - 'no_dissociative' : *NO → *N + *O → N₂(g)              (Ru, Rh, Ir)
     - 'no_to_nh3_noh'   : *NO → *NOH → *N → *NH₂ → NH₃       (Cu, Fe)
     - 'no_to_nh3_nhoh'  : *NO → *NOH → *NHOH → *NH₂OH → NH₃  (Cu, hydroxylamine route)
-    - 'no_to_n2o'       : 2*NO → *ONNO → N₂O + *O            (Pt, Pd automotive)
+    - 'no_to_n2o'       : 2*NO → *N₂O₂ → *N₂O + *O → N₂O     (Pt, Pd)
     - 'no2_to_no'       : *NO₂ → *NO + *O                     (prereduction step)
     - 'no3_to_nh3'      : *NO₃ → *NO₂ → *NO → … → NH₃        (eNO3RR, Cu)
-    - 'no3_to_n2'       : *NO₃ → *NO₂ → *NO → *N → N₂        (eNO3RR, Ru)
+    - 'no3_to_n2'       : *NO₃ → *NO₂ → *NO → *NOH → *N → N₂ (eNO3RR, Ru)
 
     Returns
     -------
@@ -1129,13 +1120,25 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
         (pathway, adsorbates_dict) where pathway is a ReactionPathway and
         adsorbates_dict maps intermediate names to Molecule objects.
 
-    References
+    In every route the oxygen split off in an N–O scission stays adsorbed
+    (*O) and leaves as water; 'no3_to_n2' cuts N–O through *NOH, while Liu et
+    al. dissociate NO on the surface (*NO + * → *N + *O), which is not
+    implemented for that route.
+
+    References (sources of the implementation, see workchains/noxrr.py)
     ----------
-    Gao et al. *Nat. Chem.* **9**, 547 (2017).
-    Liu et al. *Nat. Commun.* **12**, 5797 (2021).
-    Wang et al. *J. Am. Chem. Soc.* **142**, 5702 (2020).
-    van 't Veer et al. *J. Phys. Chem. C* **124**, 22 (2020).
-    Pérez-Ramírez & López *Nat. Catal.* **2**, 971 (2019).
+    Liu et al. *ACS Catal.* **9**, 7052 (2019) — N–O scission leaving *O,
+        N + N association, N₂O from two NO*.
+    Wang et al. *J. Am. Chem. Soc.* **142**, 5702 (2020) — NO₃⁻ → NH₃ ladder.
+    Wang et al. *Nano Energy* **100**, 107517 (2022) — N-end route via *NOH.
+    Yu et al. *Adv. Energy Sustain. Res.* **5**, 2300284 (2024) — N-end and
+        hydroxylamine routes.
+    Chen et al. *Nat. Nanotechnol.* **17**, 759 (2022) — deoxygenation leaving O*.
+    de Vooys et al. *J. Catal.* **202**, 387 (2001) — NH₃ from adsorbed NO,
+        N₂O through an NO dimer.
+    Duca et al. *J. Am. Chem. Soc.* **133**, 10928 (2011) — NO dissociation
+        and N + N in the surface-science scheme.
+    Halder, Sen & Roy *Commun. Chem.* **9**, 58 (2026) — review.
     """
 
     # =========================================================================
@@ -1204,7 +1207,9 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
         )
 
     def _n2o2():
-        """*ONNO (cis-hyponitrite dimer, N-down) — O=N–N=O bridge species.
+        """*N2O2, i.e. *ONNO (cis-hyponitrite dimer, N-down) — O=N–N=O bridge species.
+        Labelled '*N2O2' because that is the key the calculator and the ZPE
+        table use; with the former label '*ONNO' no_to_n2o could not be scored.
 
         N–N 1.30 Å, N–O 1.20 Å, O splayed outward (O...O 2.4 Å); the earlier
         rectangle put the two O 1.30 Å apart, which the identity check read as
@@ -1218,7 +1223,7 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
                 [1.30, 0.00, 0.00],
                 [1.85, 0.00, 1.07],
             ],
-            properties={"adsorbate": "*ONNO"}
+            properties={"adsorbate": "*N2O2"}
         )
 
     def _n2o():
@@ -1375,29 +1380,35 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
         _PATHWAYS[pw.name] = pw
         return pw
 
-    # 1 ── Dissociative NO reduction → N₂ (Ru, Rh, Ir catalytic)
+    # 1 ── Dissociative NO reduction → N₂ (N–O scission, N + N association; per N)
+    #      steps mirror NOXRR_PATHWAYS["no_dissociative"] in workchains/noxrr.py
     _reg(ReactionPathway(
         name="no_dissociative",
-        description="Dissociative NO reduction to N₂ via N coupling",
-        overall_reaction="2 NO → N₂ + 2 O*",
+        description="Dissociative NO reduction to N₂: N–O scission, *O removed as water, N + N association",
+        overall_reaction="NO + 2(H+ + e-) → 1/2 N2 + H2O",
         selectivity_metals=["Ru", "Rh", "Ir", "Pd"],
         steps=[
             ReactionStep(
                 reactant="NO", product="N",
                 step_type="chemical", electrons=0, protons=0,
-                released=["O"],
-                notes="N–O bond scission; rate-limiting on Rh/Pd",
+                notes="N–O bond scission, *NO + * → *N + *O; the oxygen stays adsorbed",
             ),
             ReactionStep(
-                reactant="N", product="N2O2",
-                step_type="chemical", electrons=0, protons=0,
-                notes="N + N Langmuir–Hinshelwood coupling (2 *N sites)",
+                reactant="O", product="OH",
+                step_type="electrochemical", electrons=-1, protons=1,
+                notes="*O hydrogenation",
             ),
             ReactionStep(
-                reactant="N2O2", product="N",  # bare surface marker
+                reactant="OH", product="N",
+                step_type="electrochemical", electrons=-1, protons=1,
+                released=["H2O"],
+                notes="*OH hydrogenation → H₂O desorption",
+            ),
+            ReactionStep(
+                reactant="N", product="NO",  # bare surface marker
                 step_type="chemical", electrons=0, protons=0,
                 released=["N2"],
-                notes="N₂ desorption",
+                notes="N + N association and N₂ desorption, written per N: *N → 1/2 N₂ + *",
             ),
         ],
     ))
@@ -1465,16 +1476,16 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
             ),
             ReactionStep(
                 reactant="NH2OH", product="NH2",
-                step_type="chemical", electrons=0, protons=0,
+                step_type="electrochemical", electrons=-1, protons=1,
                 released=["H2O"],
-                notes="N–O bond cleavage / H₂O elimination",
+                notes="N–O bond cleavage, *NH₂OH + (H+ + e-) → *NH₂ + H₂O",
             ),
             ReactionStep(
                 reactant="NH2", product="NH3",
                 step_type="electrochemical", electrons=-1, protons=1,
             ),
             ReactionStep(
-                reactant="NH3", product="N",  # bare surface marker
+                reactant="NH3", product="NO",  # bare surface marker (an intermediate of this route, so nothing extra is built)
                 step_type="chemical", electrons=0, protons=0,
                 released=["NH3"],
                 notes="NH₃ desorption",
@@ -1485,20 +1496,30 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
     # 4 ── Catalytic NO → N₂O (automotive, Pt/Pd/Rh three-way catalyst)
     _reg(ReactionPathway(
         name="no_to_n2o",
-        description="Catalytic NO dimerisation to N₂O (Langmuir–Hinshelwood)",
-        overall_reaction="2 NO → N₂O + O*",
+        description="NO dimerisation to N₂O (Langmuir–Hinshelwood), *O removed as water",
+        overall_reaction="2 NO + 2(H+ + e-) → N2O + H2O",
         selectivity_metals=["Pt", "Pd", "Rh"],
         steps=[
             ReactionStep(
                 reactant="NO", product="N2O2",
                 step_type="chemical", electrons=0, protons=0,
-                notes="2*NO → *ONNO dimer; kinetically facile on Pt(111)",
+                notes="2*NO → *N2O2 (ONNO dimer); kinetically facile on Pt(111)",
             ),
             ReactionStep(
                 reactant="N2O2", product="N2O",
                 step_type="chemical", electrons=0, protons=0,
-                released=["O"],
-                notes="asymmetric N–O cleavage of dimer leaving *N₂O + *O",
+                notes="asymmetric N–O cleavage of dimer, *N₂O₂ + * → *N₂O + *O; the oxygen stays adsorbed",
+            ),
+            ReactionStep(
+                reactant="O", product="OH",
+                step_type="electrochemical", electrons=-1, protons=1,
+                notes="*O hydrogenation",
+            ),
+            ReactionStep(
+                reactant="OH", product="N2O",
+                step_type="electrochemical", electrons=-1, protons=1,
+                released=["H2O"],
+                notes="*OH hydrogenation → H₂O desorption",
             ),
             ReactionStep(
                 reactant="N2O", product="NO",  # bare surface marker
@@ -1519,8 +1540,7 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
             ReactionStep(
                 reactant="NO2", product="NO",
                 step_type="chemical", electrons=0, protons=0,
-                released=["O"],
-                notes="N–O scission; *O then removed by H (next steps) or stays",
+                notes="N–O scission, NO₂ + 2 * → *NO + *O; the oxygen stays adsorbed",
             ),
             ReactionStep(
                 reactant="O", product="OH",
@@ -1528,10 +1548,16 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
                 notes="*O hydrogenation",
             ),
             ReactionStep(
-                reactant="OH", product="NO",  # bare surface marker
+                reactant="OH", product="NO",
                 step_type="electrochemical", electrons=-1, protons=1,
                 released=["H2O"],
                 notes="*OH hydrogenation → H₂O desorption",
+            ),
+            ReactionStep(
+                reactant="NO", product="NO2",  # bare surface marker
+                step_type="chemical", electrons=0, protons=0,
+                released=["NO"],
+                notes="NO desorption",
             ),
         ],
     ))
@@ -1540,18 +1566,18 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
     _reg(ReactionPathway(
         name="no3_to_nh3",
         description="Electrochemical NO₃⁻ reduction to NH₃ (eNO3RR) via NOH route",
-        overall_reaction="NO3- + 9(H+ + e-) → NH3 + 3 H2O",
+        overall_reaction="NO3- + 9 H+ + 8 e- → NH3 + 3 H2O",
         selectivity_metals=["Cu", "Fe", "Co", "Ru"],
         steps=[
             ReactionStep(
                 reactant="NO3", product="NO2",
-                step_type="electrochemical", electrons=-1, protons=1,
+                step_type="electrochemical", electrons=-1, protons=2,
                 released=["H2O"],
-                notes="first reduction; often fast on Cu",
+                notes="NO3- + 2 H+ + e- → *NO2 + H2O; first reduction, often fast on Cu",
             ),
             ReactionStep(
                 reactant="NO2", product="NO",
-                step_type="electrochemical", electrons=-1, protons=1,
+                step_type="electrochemical", electrons=-2, protons=2,
                 released=["H2O"],
             ),
             ReactionStep(
@@ -1584,38 +1610,40 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
         ],
     ))
 
-    # 7 ── eNO3RR: NO₃⁻ → N₂ (dissociative, Ru selectivity)
+    # 7 ── eNO3RR: NO₃⁻ → N₂ (N–O cleaved through *NOH, then N–N coupling; per N)
+    #      steps mirror NOXRR_PATHWAYS["no3_to_n2"] in workchains/noxrr.py one-to-one
     _reg(ReactionPathway(
         name="no3_to_n2",
-        description="Electrochemical NO₃⁻ reduction to N₂ (dissociative pathway, Ru)",
-        overall_reaction="2 NO3- + 12(H+ + e-) → N2 + 6 H2O",
+        description="Electrochemical NO₃⁻ reduction to N₂ via NOH route and N–N coupling",
+        overall_reaction="NO3- + 6 H+ + 5 e- → 1/2 N2 + 3 H2O",
         selectivity_metals=["Ru", "Rh", "Ir"],
         steps=[
             ReactionStep(
                 reactant="NO3", product="NO2",
-                step_type="electrochemical", electrons=-1, protons=1,
+                step_type="electrochemical", electrons=-1, protons=2,
                 released=["H2O"],
+                notes="NO3- + 2 H+ + e- → *NO2 + H2O",
             ),
             ReactionStep(
                 reactant="NO2", product="NO",
-                step_type="electrochemical", electrons=-1, protons=1,
+                step_type="electrochemical", electrons=-2, protons=2,
                 released=["H2O"],
             ),
             ReactionStep(
-                reactant="NO", product="N",
-                step_type="chemical", electrons=0, protons=0,
-                released=["O"],
-                notes="N–O bond scission; rate-limiting on Ru",
+                reactant="NO", product="NOH",
+                step_type="electrochemical", electrons=-1, protons=1,
             ),
             ReactionStep(
-                reactant="N", product="N2O2",
-                step_type="chemical", electrons=0, protons=0,
-                notes="N + N coupling (2 sites)",
+                reactant="NOH", product="N",
+                step_type="electrochemical", electrons=-1, protons=1,
+                released=["H2O"],
+                notes="N–O cleavage; the oxygen leaves as water",
             ),
             ReactionStep(
-                reactant="N2O2", product="NO3",  # bare surface marker
+                reactant="N", product="NO3",  # bare surface marker
                 step_type="chemical", electrons=0, protons=0,
                 released=["N2"],
+                notes="N + N coupling and N₂ desorption, written per N: *N → 1/2 N₂ + *",
             ),
         ],
     ))

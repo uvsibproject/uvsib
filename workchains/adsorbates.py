@@ -10,7 +10,7 @@ from uvsib.db.utils import query_by_columns
 from uvsib.workchains.utils import get_code, get_model_device
 from uvsib.workchains.oer import calculate_oer_overpotential
 from uvsib.workchains.co2rr import calculate_co2rr_overpotential
-from uvsib.workchains.noxrr import calculate_noxrr_overpotential
+from uvsib.workchains.noxrr import calculate_noxrr_overpotential, noxrr_descriptors
 from uvsib.workchains.cer import calculate_cer_overpotential
 from uvsib.workchains.her import calculate_her_overpotential
 from uvsib.workchains.nrr import calculate_nrr_overpotential
@@ -49,6 +49,14 @@ REACTION_FUNCTIONS = {
     "NOXRR": (calculate_noxrr_overpotential, 2.0),
     "HER": (calculate_her_overpotential, 2.0),
     "ORR": (calculate_orr_overpotential, 2.0)
+}
+
+# reaction -> function(energy_set, reaction_path, eta, dG_steps) returning extra
+# per-site descriptors, stored under attributes["descriptors"] of the row.
+# Descriptors are reported next to eta and never enter it (e.g. the nitrate
+# adsorption free energy, which runs against the reduction steps with potential).
+REACTION_DESCRIPTORS = {
+    "NOXRR": noxrr_descriptors,
 }
 
 def get_structure_uuid_surface_id(chemical_formula):
@@ -230,12 +238,15 @@ class AdsorbatesWorkChain(WorkChain):
 
                 diag["n_stored"] += 1
                 self.ctx.candidates += 1
+                describe = REACTION_DESCRIPTORS.get(self.ctx.reaction)
+                descriptors = describe(energy_set, self.ctx.reaction_path, eta, dG_steps) if describe else {}
                 add_surface_ml_adsorbate(existing_uuid=uuid_str, surf_id=surface_id, surface_miller_index=miller_index,
                                          comp=self.ctx.chemical_formula,
                                          react=self.ctx.reaction, react_path=self.ctx.reaction_path,
                                          site_type=site_type, ads_coord=ads_coord, repeat=repeat,
                                          e=eta, dG_steps=dG_steps, dG_cumulative=dG_cumulative,
-                                         ad_set=adsorb_set)
+                                         ad_set=adsorb_set,
+                                         attributes={"descriptors": descriptors} if descriptors else None)
 
         for diag in self.ctx.diagnostics.values():
             if diag["job"] == "ok":

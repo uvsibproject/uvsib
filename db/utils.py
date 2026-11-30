@@ -27,8 +27,12 @@ def _is_singlepoint_attributes(attributes):
     return (attributes or {}).get("calc") == SINGLEPOINT_CALC
 
 
-def add_surface_ml_adsorbate(existing_uuid, surf_id, surface_miller_index, comp, react, react_path, site_type, ads_coord, repeat, e, dG_steps, dG_cumulative, ad_set):
-    """Store a new DBSurfaceAdsorbate row corresponding to a given DBStructure UUID and surface ID"""
+def add_surface_ml_adsorbate(existing_uuid, surf_id, surface_miller_index, comp, react, react_path, site_type, ads_coord, repeat, e, dG_steps, dG_cumulative, ad_set, attributes=None):
+    """Store a new DBSurfaceAdsorbate row corresponding to a given DBStructure UUID and surface ID.
+
+    ``attributes`` (optional dict) goes into the row's JSONB ``attributes``,
+    e.g. ``{"descriptors": {...}}``; later writers merge into it
+    (``merge_row_attributes``), so it survives the uncertainty and AKMC stages."""
     with get_session() as session:
         adsorb = DBSurfaceMLAdsorbate(
                 structure_uuid=existing_uuid,
@@ -43,7 +47,8 @@ def add_surface_ml_adsorbate(existing_uuid, surf_id, surface_miller_index, comp,
                 eta=e,
                 dG_steps=dG_steps,
                 dG_cumulative=dG_cumulative,
-                adsorb_set=ad_set
+                adsorb_set=ad_set,
+                attributes=attributes
         )
         session.add(adsorb)
         session.commit()

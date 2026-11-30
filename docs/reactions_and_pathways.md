@@ -59,7 +59,7 @@ Pathways implemented
 - ``'co_to_ch3oh'``  : \*CO → \*CHO → \*CHOH → \*CH₂OH → CH₃OH(g)              (Cu, Mo)
 - ``'co2_to_ch4'``   : full CO₂ → CH₄ chain on Cu
 - ``'co2_to_ch3oh'`` : full CO₂ → CH₃OH chain on Cu/Mo
-- ``'co2_to_c2h4'``  : 2 \*CO → \*OCCO → … → C₂H₄(g)                  (Cu, C–C coupling)
+- ``'co_to_c2h4'``   : 2 \*CO → \*OCCO → \*CCHO → C₂H₄(g)              (Cu, C–C coupling)
 
 References
 ----------
@@ -73,21 +73,42 @@ Dispatch key: `{"NOXRR": "<pathway_name>"}`. NOx covered: NO, NO₂, NO₃⁻.
 
 Pathways implemented
 --------------------
-- ``'no_dissociative'`` : \*NO → \*N + \*O → N₂(g)               (Ru, Rh, Ir)
-- ``'no_to_nh3_noh'``   : \*NO → \*NOH → \*N → \*NH₂ → NH₃        (Cu, Fe)
-- ``'no_to_nh3_nhoh'``  : \*NO → \*NOH → \*NHOH → \*NH₂OH → NH₃   (Cu, hydroxylamine route)
-- ``'no_to_n2o'``       : 2 \*NO → \*ONNO → N₂O + \*O             (Pt, Pd automotive)
-- ``'no2_to_no'``       : \*NO₂ → \*NO + \*O                      (prereduction step)
-- ``'no3_to_nh3'``      : \*NO₃ → \*NO₂ → \*NO → … → NH₃          (eNO3RR, Cu)
-- ``'no3_to_n2'``       : \*NO₃ → \*NO₂ → \*NO → \*N → N₂         (eNO3RR, Ru)
+- ``'no_dissociative'`` : NO → \*NO → \*N + \*O → ½ N₂(g); \*O → \*OH → H₂O   (Ru, Rh, Ir)
+- ``'no_to_nh3_noh'``   : NO → \*NO → \*NOH → \*N → \*NH → \*NH₂ → \*NH₃ → NH₃   (Cu, Fe)
+- ``'no_to_nh3_nhoh'``  : NO → \*NO → \*NOH → \*NHOH → \*NH₂OH → \*NH₂ → \*NH₃ → NH₃   (Cu, hydroxylamine route)
+- ``'no_to_n2o'``       : 2 NO → 2 \*NO → \*N₂O₂ → \*N₂O + \*O → N₂O(g); \*O → \*OH → H₂O   (Pt, Pd)
+- ``'no2_to_no'``       : NO₂ → \*NO + \*O → NO(g); \*O → \*OH → H₂O   (prereduction step)
+- ``'no3_to_nh3'``      : NO₃⁻ → \*NO₂ → \*NO → \*NOH → \*N → \*NH → \*NH₂ → \*NH₃ → NH₃   (eNO3RR, Cu)
+- ``'no3_to_n2'``       : NO₃⁻ → \*NO₂ → \*NO → \*NOH → \*N → ½ N₂   (eNO3RR, Ru)
 
-References
+Oxygen split off in an N–O scission stays on the surface as \*O and leaves as
+water through two (H⁺ + e⁻). No pathway releases oxygen as a gas.
+
+``'no3_to_n2'`` cuts the N–O bond through \*NOH. A different cut exists and is
+not implemented: Liu et al. (2019) dissociate NO on the surface,
+\*NO + \* → \*N + \*O, and remove the oxygen as water (\*O → \*OH → H₂O), the
+middle steps of ``'no_dissociative'``.
+
+Descriptor
 ----------
-Gao et al. *Nat. Chem.* **9**, 547 (2017).
-Liu et al. *Nat. Commun.* **12**, 5797 (2021).
-Wang et al. *J. Am. Chem. Soc.* **142**, 5702 (2020).
-van 't Veer et al. *J. Phys. Chem. C* **124**, 22 (2020).
-Pérez-Ramírez & López *Nat. Catal.* **2**, 971 (2019).
+For the two nitrate pathways the nitrate adsorption free energy,
+NO₃⁻ + \* → \*NO₃ + e⁻, is stored with every row under
+``attributes["descriptors"]["nitrate_adsorption"]`` with the keys ``dG_0V``,
+``U_L``, ``dG_at_U_L`` and ``dE_vs_NO3``. It is not a step and never enters η:
+it releases an electron, ΔG(U) = ΔG(0 V) − eU, so a more negative potential
+works against it (Liu 2019, Wang 2020, Wang 2022). See
+``nitrate_adsorption_descriptor`` in ``workchains/noxrr.py``.
+
+Sources of the implementation
+-----------------------------
+- J.-X. Liu, D. Richards, N. Singh, B. R. Goldsmith, *ACS Catal.* **9**, 7052–7064 (2019), doi:10.1021/acscatal.9b02179 — Direct mechanism on stepped metals: N–O scission that leaves \*O on the surface, \*O removed as water, N + N association, N₂O from two NO\*; nitrate adsorption with ΔG(U) = ΔG − eU. Used in: no_dissociative, no_to_n2o, no2_to_no, the last step of no3_to_n2, the nitrate adsorption descriptor.
+- Y. Wang, A. Xu, Z. Wang et al., *J. Am. Chem. Soc.* **142**, 5702–5708 (2020), doi:10.1021/jacs.9b13347 — Ladder NO₃⁻ → \*NO₃ → \*NO₂ → \*NO → \*N → \*NH → \*NH₂ → \*NH₃ with two-electron deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14. Used in: the first two steps of no3_to_nh3 and no3_to_n2, the nitrate adsorption descriptor.
+- S. Wang, H. Gao, L. Li et al., *Nano Energy* **100**, 107517 (2022), doi:10.1016/j.nanoen.2022.107517 — N-end route \*NO → \*NOH → \*N → \*NH → \*NH₂ → \*NH₃ → NH₃(g); nitrate adsorption as a screening criterion. Used in: no_to_nh3_noh, the tail of no3_to_nh3, the N–O cut of no3_to_n2, the nitrate adsorption descriptor.
+- Z. Yu, M. Gu, Y. Wang, H. Li, Y. Chen, L. Wei, *Adv. Energy Sustain. Res.* **5**, 2300284 (2024), doi:10.1002/aesr.202300284 — N-end route (eqs 13–17) and hydroxylamine route (eqs 18–20). Used in: no_to_nh3_noh, no_to_nh3_nhoh.
+- F.-Y. Chen, Z.-Y. Wu, S. Gupta et al., *Nat. Nanotechnol.* **17**, 759–767 (2022), doi:10.1038/s41565-022-01121-4 — Deoxygenation that leaves O\* on the surface, removed as OH⁻ at pH 14; 0.69 V vs RHE for NO₃⁻/NH₃. Used in: the oxygen handling of the scission routes, the potential of no3_to_nh3.
+- A. C. A. de Vooys, M. T. M. Koper, R. A. van Santen, J. A. R. van Veen, *J. Catal.* **202**, 387–394 (2001), doi:10.1006/jcat.2001.3275 — NH₃ forms from adsorbed NO; N₂O forms through an NO dimer (protonated there, HN₂O₂). Used in: adsorbed \*NO as the first state of no_to_nh3_noh and no_to_nh3_nhoh, the dimer of no_to_n2o.
+- M. Duca, M. C. Figueiredo, V. Climent, P. Rodriguez, J. M. Feliu, M. T. M. Koper, *J. Am. Chem. Soc.* **133**, 10928–10939 (2011), doi:10.1021/ja203234v — Quotes the surface-science scheme NO → N + O, N + N → N₂, O removed by H. Its own N₂ route, NO + NH₂ → N₂ + H₂O, is not implemented. Used in: no_dissociative.
+- D. Halder, S. Sen, S. Roy, *Commun. Chem.* **9**, 58 (2026), doi:10.1038/s42004-025-01864-w — Review; equilibrium potentials of the nitrate couples. Used in: the potentials of no3_to_nh3 and no3_to_n2.
 
 ## CER — chlorine evolution
 Dispatch key: `{"CER": "<pathway_name>"}`. CHE referenced to the Cl⁻/Cl₂ couple
@@ -290,7 +311,7 @@ where `adsorption_energies` is a dict keyed by `*X` adsorbate names,
 | Reaction | Module                  | Pathway keys                                       |
 |----------|-------------------------|----------------------------------------------------|
 | OER      | `workchains/oer.py`     | (4e- mechanism, fixed)                             |
-| CO2RR    | `workchains/co2rr.py`   | `co2_to_co`, `co2_to_hcooh`, `co_to_ch4`, `co_to_ch3oh`, `co2_to_ch4`, `co2_to_ch3oh`, `co2_to_c2h4` |
+| CO2RR    | `workchains/co2rr.py`   | `co2_to_co`, `co2_to_hcooh`, `co_to_ch4`, `co_to_ch3oh`, `co_to_c2h4`, `co2_to_ch4`, `co2_to_ch3oh` |
 | NOXRR    | `workchains/noxrr.py`   | `no_dissociative`, `no_to_nh3_noh`, `no_to_nh3_nhoh`, `no_to_n2o`, `no2_to_no`, `no3_to_nh3`, `no3_to_n2` |
 | CER      | `workchains/cer.py`     | `volmer_tafel`, `volmer_heyrovsky`, `krishtalik`   |
 | HER      | `workchains/her.py`     | `volmer_tafel`, `volmer_heyrovsky`                 |

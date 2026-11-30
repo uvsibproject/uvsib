@@ -113,7 +113,7 @@ The platform supports **7 major electrochemical reactions** with multiple pathwa
 
 ### 3.4 CO₂ Reduction Reaction (CO2RR)
 
-**Reaction:** CO₂ + e⁻ → Products (8 pathways)
+**Reaction:** CO₂ + e⁻ → Products (7 pathways)
 
 **Pathways implemented:**
 1. **'co2_to_co':** CO₂ → *COOH → *CO → CO(g) (Au, Ag, Zn)
@@ -122,7 +122,7 @@ The platform supports **7 major electrochemical reactions** with multiple pathwa
 4. **'co_to_ch3oh':** *CO → *CHO → *CHOH → *CH₂OH → CH₃OH(g) (Cu, Mo)
 5. **'co2_to_ch4':** Full CO₂ → CH₄ chain
 6. **'co2_to_ch3oh':** Full CO₂ → CH₃OH chain
-7. **'co2_to_c2h4':** C–C coupling: 2 *CO → *OCCO → C₂H₄(g) (Cu)
+7. **'co_to_c2h4':** C–C coupling: 2 *CO → *OCCO → *CCHO → C₂H₄(g) (Cu)
 
 ---
 
@@ -148,11 +148,11 @@ The platform supports **7 major electrochemical reactions** with multiple pathwa
 **Covered NOx species:** NO, NO₂, NO₃⁻
 
 **7 Pathways:**
-1. **'no_dissociative':** *NO → *N + *O → N₂(g) (Ru, Rh, Ir)
+1. **'no_dissociative':** *NO → *N + *O → N₂(g), *O → *OH → H₂O (Ru, Rh, Ir)
 2. **'no_to_nh3_noh':** *NO → *NOH → *N → *NH₂ → NH₃ (Cu, Fe)
 3. **'no_to_nh3_nhoh':** *NO → *NOH → *NHOH → *NH₂OH → NH₃ (hydroxylamine)
-4. **'no_to_n2o':** 2 *NO → *ONNO → N₂O + *O (Pt, Pd, automotive)
-5. **'no2_to_no':** *NO₂ → *NO + *O (prereduction step)
+4. **'no_to_n2o':** 2 *NO → *N₂O₂ → N₂O + *O, *O → *OH → H₂O (Pt, Pd)
+5. **'no2_to_no':** NO₂ → *NO + *O, *O → *OH → H₂O (prereduction step)
 6. **'no3_to_nh3':** *NO₃ → ... → NH₃ (eNO3RR, Cu)
 7. **'no3_to_n2':** *NO₃ → ... → N₂ (eNO3RR, Ru)
 
@@ -717,15 +717,22 @@ structures = client.materials.search(
 
 ### NRR & NOXRR
 6. Skúlason et al., *Phys. Chem. Chem. Phys.* **14**, 1235 (2012)
-7. Gao et al., *Nat. Chem.* **9**, 547 (2017)
+7. Liu et al., *ACS Catal.* **9**, 7052 (2019) — direct mechanism: N–O scission leaving \*O, N + N association, N₂O from two NO\*
+8. Wang et al., *J. Am. Chem. Soc.* **142**, 5702 (2020) — nitrate-to-ammonia ladder, nitrate adsorption as descriptor
+9. Wang et al., *Nano Energy* **100**, 107517 (2022) — N-end route through \*NOH
+10. Yu et al., *Adv. Energy Sustain. Res.* **5**, 2300284 (2024) — N-end and hydroxylamine routes
+11. Chen et al., *Nat. Nanotechnol.* **17**, 759 (2022) — deoxygenation leaving O\*, NO₃⁻/NH₃ potential
+12. de Vooys et al., *J. Catal.* **202**, 387 (2001) — NH₃ from adsorbed NO, N₂O through an NO dimer
+13. Duca et al., *J. Am. Chem. Soc.* **133**, 10928 (2011) — NO dissociation and N + N in the surface-science scheme
+14. Halder, Sen & Roy, *Commun. Chem.* **9**, 58 (2026) — review, nitrate couple potentials
 
 ### HER Catalysis
-8. Greeley et al., *Nat. Mater.* **5**, 909 (2006)
-9. Skúlason et al., *J. Phys. Chem. C* **114**, 18182 (2010)
+15. Greeley et al., *Nat. Mater.* **5**, 909 (2006)
+16. Skúlason et al., *J. Phys. Chem. C* **114**, 18182 (2010)
 
 ### Machine Learning in Catalysis
-10. Allegro paper (MACE equivariant GNNs)
-11. uPET documentation (equivariant message passing)
+17. Allegro paper (MACE equivariant GNNs)
+18. uPET documentation (equivariant message passing)
 
 ---
 

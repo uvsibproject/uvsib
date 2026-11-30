@@ -888,7 +888,7 @@ _PATHWAY_TITLES = {
         "co_to_ch3oh": "CO reduction to CH₃OH",
         "co2_to_ch4": "CO₂ reduction to CH₄",
         "co2_to_ch3oh": "CO₂ reduction to CH₃OH",
-        "co2_to_c2h4": "CO₂ reduction to C₂H₄",
+        "co_to_c2h4": "CO reduction to C₂H₄",
     },
     "NOXRR": {
         "no_dissociative": "NO dissociation to N₂",

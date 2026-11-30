@@ -8,7 +8,7 @@ co_to_ch4     : CO → CH4  (6e-, requires '*CO' in adsorption_energies)
 co_to_ch3oh   : CO → CH3OH  (4e-, requires '*CO' in adsorption_energies)
 co2_to_ch4    : CO2 → CH4  (8e-, full chain = co2_to_co + co_to_ch4)
 co2_to_ch3oh  : CO2 → CH3OH  (6e-, full chain = co2_to_co + co_to_ch3oh)
-co2_to_c2h4   : CO2 → C2H4  (8e-, C-C coupling via *OCCO)
+co_to_c2h4    : CO → C2H4  (8e-, C-C coupling via *OCCO, requires '*CO' in adsorption_energies)
 """
 
 from uvsib.workchains.utils import load_zpe, che_overpotential
@@ -21,7 +21,8 @@ _ZPE = load_zpe("co2rr")
 # (H2O, CH4, ...) -> +1; a consumed gas reactant (CO2) -> -1. The leading empty
 # {} marks the reference state and is ignored. Each step's free energy is summed
 # on its own (see utils.che_overpotential) -- NOT differenced. n_electrons is
-# informational only.
+# NOT informational: it sets the thermodynamic pin (G_total = -n_e * U_eq), so
+# it must equal the (H+ + e-) count of the steps and match the U_eq couple.
 CO2RR_PATHWAYS = {
     "co2_to_co": {
         "equilibrium_potential": -0.11,  # V vs RHE (CO2/CO, standard dGf)
@@ -102,18 +103,23 @@ CO2RR_PATHWAYS = {
             {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2},  # *CH2OH + (H+ + e-) → CH3OH(g) + *
         ],
     },
-    # NOTE: coarse C-C coupling route. It is now slab- and atom-balanced, but
-    # the *OCCO -> *CCHO -> C2H4 tail collapses several (H+ + e-) transfers into
-    # two lumped multi-electron steps (released O routed to H2O), so its
-    # overpotential is QUALITATIVE only -- the lumped steps are not per-electron
-    # resolved. Mirrors the "collapsed / chemical" bookkeeping in the runner.
-    "co2_to_c2h4": {
-        "equilibrium_potential": 0.08,   # V vs RHE (CO2/C2H4)
+    # C-C coupling route, decoupled from CO2 activation exactly like co_to_ch4 /
+    # co_to_ch3oh: it starts from two *CO (CO2 -> *CO is co2_to_co), so '*CO'
+    # must be supplied by the caller.
+    #     2 *CO + 8 (H+ + e-) -> C2H4(g) + 2 H2O + 2 *
+    # U_eq is the CO/C2H4 couple from standard dGf (0.17 V) and the 8 e- per
+    # C2H4 are what the steps deliver (0 + 3 + 5). There is deliberately no
+    # CO2 -> C2H4 pathway: splicing ONE CO2 -> *CO onto a tail that consumes
+    # TWO *CO cannot be balanced in carbon or electrons.
+    # NOTE: coarse route. The *OCCO -> *CCHO -> C2H4 tail collapses the eight
+    # (H+ + e-) transfers into two lumped multi-electron steps (released O
+    # routed to H2O), so its overpotential is QUALITATIVE only -- the lumped
+    # steps are not per-electron resolved.
+    "co_to_c2h4": {
+        "equilibrium_potential": 0.17,   # V vs RHE (CO/C2H4, standard dGf)
         "n_electrons": 8,
         "steps": [
             {},
-            {'*COOH': +1, '*':   -1, 'CO2': -1, 'H2': -1/2},
-            {'*CO':   +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2},
             {'*OCCO': +1, '*': +1, '*CO': -2},                   # 2*CO → *OCCO + * (C-C coupling, frees a site)
             {'*CCHO': +1, 'H2O': +1, '*OCCO': -1, 'H2': -1.5},   # *OCCO + 3(H+ + e-) → *CCHO + H2O (lumped)
             {'*':     +1, 'C2H4': +1, 'H2O': +1, '*CCHO': -1, 'H2': -2.5},  # *CCHO + 5(H+ + e-) → C2H4(g) + H2O + * (lumped)
@@ -130,10 +136,10 @@ def calculate_co2rr_overpotential(adsorption_energies, pathway_name):
     adsorption_energies : dict
         DFT or ML energies of surface intermediates. Required keys depend
         on the pathway. For pathways starting from *CO ('co_to_ch4',
-        'co_to_ch3oh'), '*CO' must be supplied by the caller.
+        'co_to_ch3oh', 'co_to_c2h4'), '*CO' must be supplied by the caller.
     pathway_name : str
         One of: 'co2_to_co', 'co2_to_hcooh', 'co_to_ch4',
-                'co_to_ch3oh', 'co2_to_ch4', 'co2_to_ch3oh', 'co2_to_c2h4'.
+                'co_to_ch3oh', 'co_to_c2h4', 'co2_to_ch4', 'co2_to_ch3oh'.
 
     Returns
     -------

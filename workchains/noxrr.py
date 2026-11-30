@@ -2,13 +2,49 @@
 NOXRR (NOx Reduction Reaction) overpotential calculator.
 Supported pathways
 ------------------
-no_dissociative  : NO → N2  via dissociative N coupling
+no_dissociative  : NO → N2  via N-O scission and N + N association (*O removed as water)
 no_to_nh3_noh    : NO → NH3 via *NOH (early N-O cleavage)
 no_to_nh3_nhoh   : NO → NH3 via *NHOH → *NH2OH hydroxylamine (late N-O cleavage)
-no_to_n2o        : NO → N2O via *N2O2 coupling
-no2_to_no        : NO2 → NO  (deoxygenation)
+no_to_n2o        : NO → N2O via *N2O2 coupling (*O removed as water)
+no2_to_no        : NO2 → NO  (N-O scission, *O removed as water)
 no3_to_nh3       : NO3- → NH3
-no3_to_n2        : NO3- → N2
+no3_to_n2        : NO3- → N2 via *NOH (N-O cleaved as water, per N)
+
+Descriptor (stored next to eta, never part of it)
+-------------------------------------------------
+nitrate adsorption free energy for the two NO3- pathways, see
+``nitrate_adsorption_descriptor``.
+
+Sources
+-------
+Liu, Richards, Singh & Goldsmith, ACS Catal. 9, 7052 (2019),
+doi:10.1021/acscatal.9b02179
+    Direct mechanism on stepped metals: N-O scission that leaves *O on the
+    surface, *O removed as water, N + N association, N2O from two NO*; nitrate
+    adsorption dG(U) = dG - eU.
+    -> no_dissociative, no_to_n2o, no2_to_no, last step of no3_to_n2, descriptor
+Wang et al., J. Am. Chem. Soc. 142, 5702 (2020), doi:10.1021/jacs.9b13347
+    NO3- -> *NO3 -> *NO2 -> *NO -> *N -> *NH -> *NH2 -> *NH3 with two-electron
+    deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14.
+    -> first two steps of no3_to_nh3 and no3_to_n2, descriptor
+Wang et al., Nano Energy 100, 107517 (2022), doi:10.1016/j.nanoen.2022.107517
+    N-end route *NO -> *NOH -> *N -> *NH -> *NH2 -> *NH3 -> NH3(g).
+    -> no_to_nh3_noh, tail of no3_to_nh3, N-O cut of no3_to_n2
+Yu et al., Adv. Energy Sustain. Res. 5, 2300284 (2024), doi:10.1002/aesr.202300284
+    N-end route (eqs 13-17) and hydroxylamine route (eqs 18-20).
+    -> no_to_nh3_noh, no_to_nh3_nhoh
+Chen et al., Nat. Nanotechnol. 17, 759 (2022), doi:10.1038/s41565-022-01121-4
+    Deoxygenation that leaves O*, removed as OH- at pH 14; 0.69 V vs RHE.
+    -> oxygen handling of the scission routes, potential of no3_to_nh3
+de Vooys et al., J. Catal. 202, 387 (2001), doi:10.1006/jcat.2001.3275
+    NH3 forms from adsorbed NO; N2O forms through an NO dimer (protonated
+    there, HN2O2).
+    -> adsorbed *NO as first state of no_to_nh3_*, dimer of no_to_n2o
+Duca et al., J. Am. Chem. Soc. 133, 10928 (2011), doi:10.1021/ja203234v
+    Quotes the surface-science scheme NO -> N + O, N + N -> N2, O removed by H.
+    -> no_dissociative. Its own N2 route, NO + NH2 -> N2 + H2O, is not implemented.
+Halder, Sen & Roy, Commun. Chem. 9, 58 (2026), doi:10.1038/s42004-025-01864-w
+    Review; equilibrium potentials of the nitrate couples.
 """
 
 from uvsib.workchains.utils import load_zpe, che_overpotential
@@ -17,22 +53,30 @@ _ZPE = load_zpe("noxrr")
 
 # Pathway definitions. See co2rr.py for convention notes: each dict is ONE
 # elementary reaction (products +, reactants -); a consumed (H+ + e-) -> 'H2':
-# -1/2, a released gas product -> +1, a consumed gas reactant -> -1. Released
-# atomic O is referenced to 1/2 O2 ('O': +1, derived below from the O2 ref).
+# -1/2, a released gas product -> +1, a consumed gas reactant -> -1.
 # Steps are summed individually, never differenced (utils.che_overpotential).
 #
-# NOTE: the non-electrochemical N-N coupling routes (no_dissociative, no_to_n2o,
-# no3_to_n2) use sketch coupling steps (e.g. 2*N -> *N2O2) that are not
-# atom-balanced in O; their signs are corrected here but treat their numbers as
-# indicative only. The proton-coupled NH3 routes are quantitative.
+# No pathway releases oxygen as a gas. Where an N-O bond is cut on the surface
+# (no_dissociative, no_to_n2o, no2_to_no) the oxygen stays adsorbed as *O and
+# leaves as water through two (H+ + e-), following the direct mechanism of
+# Liu, Richards, Singh & Goldsmith, ACS Catal. 9, 7052 (2019). Those two
+# transfers are what makes these routes electrochemical: NO/N2 1.68 V and
+# NO/N2O 1.59 V from standard dGf. Scission, N + N association and desorption
+# are chemical steps; a positive dG there is not removed by the potential.
+# The NO -> NH3 routes start with NO adsorption and hydrogenate adsorbed *NO,
+# as no3_to_nh3 does and as in de Vooys et al., J. Catal. 202, 387 (2001).
 NOXRR_PATHWAYS = {
     "no_dissociative": {
-        "equilibrium_potential": -0.10,  # nominal (n_e=0, non-electrochemical; eta not a true overpotential)
-        "n_electrons": 0,                # non-electrochemical coupling steps
+        # Written per nitrogen:  NO + 2 (H+ + e-) -> 1/2 N2 + H2O
+        "equilibrium_potential": 1.68,   # V vs RHE (NO/N2, standard dGf)
+        "n_electrons": 2,
         "steps": [
             {},
-            {'*N':    +1, 'O':  +1, '*':  -1, 'NO': -1},        # * + NO → *N + O(g)  (O ref = 1/2 O2)
-            {'N2':    +1, '*': +2, '*N': -2},                   # 2*N → N2(g) + 2*  (direct N-N coupling)
+            {'*NO': +1, '*':   -1, 'NO': -1},                   # NO + * → *NO
+            {'*N':  +1, '*O':  +1, '*NO': -1, '*': -1},         # *NO + * → *N + *O  (N-O scission)
+            {'*OH': +1, '*O':  -1, 'H2': -1/2},                 # *O + (H+ + e-) → *OH
+            {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2},      # *OH + (H+ + e-) → H2O + *
+            {'N2': +1/2, '*':  +1, '*N': -1},                   # *N → 1/2 N2(g) + *  (N + N association, per N)
         ],
     },
     "no_to_nh3_noh": {
@@ -40,7 +84,8 @@ NOXRR_PATHWAYS = {
         "n_electrons": 5,                # NO + 5(H+ + e-) → NH3 + H2O
         "steps": [
             {},
-            {'*NOH':  +1, '*':   -1, 'NO': -1, 'H2': -1/2},     # NO + (H+ + e-) → *NOH
+            {'*NO':   +1, '*':   -1, 'NO': -1},                 # NO + * → *NO
+            {'*NOH':  +1, '*NO': -1, 'H2': -1/2},               # *NO + (H+ + e-) → *NOH
             {'*N':    +1, 'H2O': +1, '*NOH': -1, 'H2': -1/2},   # *NOH + (H+ + e-) → *N + H2O
             {'*NH':   +1, '*N':  -1, 'H2': -1/2},               # *N  + (H+ + e-) → *NH
             {'*NH2':  +1, '*NH': -1, 'H2': -1/2},               # *NH + (H+ + e-) → *NH2
@@ -53,7 +98,8 @@ NOXRR_PATHWAYS = {
         "n_electrons": 5,                # NO + 5(H+ + e-) → NH3 + H2O
         "steps": [
             {},
-            {'*NOH':   +1, '*':   -1, 'NO': -1, 'H2': -1/2},    # NO + (H+ + e-) → *NOH
+            {'*NO':    +1, '*':   -1, 'NO': -1},                # NO + * → *NO
+            {'*NOH':   +1, '*NO': -1, 'H2': -1/2},              # *NO + (H+ + e-) → *NOH
             {'*NHOH':  +1, '*NOH': -1, 'H2': -1/2},             # *NOH + (H+ + e-) → *NHOH
             {'*NH2OH': +1, '*NHOH': -1, 'H2': -1/2},            # *NHOH + (H+ + e-) → *NH2OH (hydroxylamine)
             {'*NH2':   +1, 'H2O': +1, '*NH2OH': -1, 'H2': -1/2}, # *NH2OH + (H+ + e-) → *NH2 + H2O (late N-O cleavage)
@@ -62,12 +108,16 @@ NOXRR_PATHWAYS = {
         ],
     },
     "no_to_n2o": {
-        "equilibrium_potential": -0.03,  # nominal (n_e=0, non-electrochemical; eta not a true overpotential)
-        "n_electrons": 0,
+        # 2 NO + 2 (H+ + e-) -> N2O + H2O
+        "equilibrium_potential": 1.59,   # V vs RHE (NO/N2O, standard dGf)
+        "n_electrons": 2,
         "steps": [
             {},
-            {'*N2O2': +1, '*': +1, '*NO': -2},                  # 2*NO → *N2O2 + * (cis-dimer, frees a site)
-            {'*N2O':  +1, 'O':  +1, '*N2O2': -1},               # *N2O2 → *N2O + O(g)  (O ref = 1/2 O2)
+            {'*NO':   +2, '*':  -2, 'NO': -2},                  # 2 NO + 2 * → 2 *NO
+            {'*N2O2': +1, '*':  +1, '*NO': -2},                 # 2 *NO → *N2O2 + *  (cis-dimer, frees a site)
+            {'*N2O':  +1, '*O': +1, '*N2O2': -1, '*': -1},      # *N2O2 + * → *N2O + *O  (N-O scission of the dimer)
+            {'*OH':   +1, '*O': -1, 'H2': -1/2},                # *O + (H+ + e-) → *OH
+            {'*':     +1, 'H2O': +1, '*OH': -1, 'H2': -1/2},    # *OH + (H+ + e-) → H2O + *
             {'*':     +1, 'N2O': +1, '*N2O': -1},               # *N2O → N2O(g) + *
         ],
     },
@@ -76,9 +126,10 @@ NOXRR_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*NO': +1, 'O':  +1, '*': -1, 'NO2': -1},          # NO2 → *NO + O(g)
+            {'*NO': +1, '*O': +1, '*': -2, 'NO2': -1},          # NO2 + 2 * → *NO + *O  (N-O scission)
             {'*OH': +1, '*O':  -1, 'H2': -1/2},                 # *O + (H+ + e-) → *OH
             {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2},      # *OH + (H+ + e-) → H2O + *
+            {'*':   +1, 'NO':  +1, '*NO': -1},                  # *NO → NO(g) + *
         ],
     },
     "no3_to_nh3": {
@@ -115,14 +166,38 @@ NOXRR_PATHWAYS = {
         ],
     },
     "no3_to_n2": {
-        "equilibrium_potential": 1.25,   # V vs RHE (NO3-/N2, standard dGf)
+        # Written per nitrogen:  NO3- + 6 H+ + 5 e- -> 1/2 N2 + 3 H2O,
+        # 1.25 V at pH 0 (standard dGf). Every oxygen leaves as H2O.
+        #
+        # N-O is cleaved through *NOH, exactly as in no3_to_nh3 (the N-end
+        # route: Wang et al., Nano Energy 100, 107517 (2022); Yu et al., Adv.
+        # Energy Sustain. Res. 5, 2300284 (2024)). The former step
+        # '*NO -> *N + O' released the last oxygen as 1/2 O2: the two (H+ + e-)
+        # that reduce it to water were missing, so the steps delivered 3 e- per
+        # N while the pin assumed 5. The last step is now per N like steps 1-4
+        # (it was 2 *N -> N2, which one NO3- cannot feed).
+        #
+        # A DIFFERENT N-O CUT EXISTS and is not implemented here: Liu, Richards,
+        # Singh & Goldsmith, ACS Catal. 9, 7052 (2019) dissociate NO on the
+        # surface, *NO + * -> *N + *O, and remove the oxygen as water,
+        # *O -> *OH -> H2O (the middle steps of no_dissociative). Same electron
+        # count. The N + N association in the last step below is theirs.
+        #
+        # pin_step=0 for the same reason as in no3_to_nh3: 'NO3' is a neutral
+        # gas-phase stand-in for NO3-(aq), so the nitrate-consuming step is the
+        # one fixed by experiment and N2 release keeps its computed value.
+        # 6 H+ per 5 e- makes the couple shift -11.8 mV/pH on the RHE scale
+        # (1.08 V at pH 14).
+        "equilibrium_potential": 1.25,   # V vs RHE (NO3-/N2, standard dGf, pH 0)
         "n_electrons": 5,
+        "pin_step": 0,
         "steps": [
             {},
-            {'*NO2': +1, 'H2O': +1, '*': -1, 'NO3': -1, 'H2': -1.0},  # NO3 + 2(H+ + e-) → *NO2 + H2O (2 e-)
+            {'*NO2': +1, 'H2O': +1, '*': -1, 'NO3': -1, 'H2': -1.0},  # NO3- + 2 H+ + e- → *NO2 + H2O (closed by the pin)
             {'*NO':  +1, 'H2O': +1, '*NO2': -1, 'H2': -1.0},          # *NO2 + 2(H+ + e-) → *NO + H2O (2 e-)
-            {'*N':   +1, 'O':  +1, '*NO': -1},                  # *NO → *N + O(g)  (O ref = 1/2 O2)
-            {'N2':   +1, '*': +2, '*N': -2},                    # 2*N → N2(g) + 2*  (direct N-N coupling)
+            {'*NOH': +1, '*NO':  -1, 'H2': -1/2},                     # *NO + (H+ + e-) → *NOH
+            {'*N':   +1, 'H2O': +1, '*NOH': -1, 'H2': -1/2},          # *NOH + (H+ + e-) → *N + H2O (N-O cleaved, O leaves as water)
+            {'N2': +1/2, '*':   +1, '*N':   -1},                      # *N → 1/2 N2(g) + *  (N-N coupling, per N)
         ],
     },
 }
@@ -163,21 +238,97 @@ def calculate_noxrr_overpotential(adsorption_energies, pathway_name):
             f"Supported: {list(NOXRR_PATHWAYS.keys())}"
         )
 
-    # Gas-phase references (NO, NO2, NO3, N2, N2O, NH3, O2, H2, H2O) are
-    # computed per-molecule from molecular_references/*.vasp and arrive inside
+    # Gas-phase references (NO, NO2, NO3, N2, N2O, NH3, H2, H2O) are computed
+    # per-molecule from molecular_references/*.vasp and arrive inside
     # adsorption_energies alongside the surface intermediates and clean slab.
     # ZPE is added inside che_overpotential, so the stored energies are raw
     # electronic.
-    local_energy = adsorption_energies.copy()
-    # Derive atomic O from the O2 reference (O2 → 2O half-reaction). Only the
-    # O-releasing pathways need it, so guard the derivation when O2 is absent.
-    if 'O2' in local_energy:
-        local_energy['O'] = local_energy['O2'] / 2
-
     pathway = NOXRR_PATHWAYS[pathway_name]
     return che_overpotential(
-        pathway["steps"], local_energy, _ZPE,
+        pathway["steps"], adsorption_energies, _ZPE,
         pathway["equilibrium_potential"], reduction=True,
         n_electrons=pathway["n_electrons"], pin_total=True,
         pin_step=pathway.get("pin_step", -1),
     )
+
+
+def nitrate_adsorption_descriptor(adsorption_energies, pathway_name, overpotential, dg_steps):
+    """Nitrate adsorption free energy of the NO3- pathways, as a descriptor.
+
+    The step is  NO3-(aq) + * -> *NO3 + e-.  It is NOT part of the ladder and
+    never enters eta: it releases an electron, so it runs against the
+    reduction steps with potential,
+
+        dG_ads(U) = dG_ads(0 V) - e U                     (U vs RHE)
+
+    (Liu et al., ACS Catal. 9, 7052 (2019), eq. 6). Putting it into the
+    maximum that sets eta would treat it as a step that a more negative
+    potential helps. Liu et al. and Wang et al., J. Am. Chem. Soc. 142, 5702
+    (2020) use it as the activity descriptor; the latter find it to be the
+    potential-determining step on Cu, and Wang et al., Nano Energy 100, 107517
+    (2022) screen on dG_ads < 0.
+
+    The first step of the ladder, NO3- + * + 2 H+ + e- -> *NO2 + H2O, is this
+    adsorption followed by *NO3 + 2 (H+ + e-) -> *NO2 + H2O, which is computed
+    from the energies. Hence
+
+        dG_ads(0 V) = dg_steps[0] - dG(*NO3 -> *NO2)
+
+    With pin_step=0 the first step carries the experimental nitrate reference,
+    and so does dG_ads. It also carries the residual of that pathway's
+    closure, which differs between no3_to_nh3 and no3_to_n2 by a constant:
+    compare dG_ads within one pathway, and use dE_vs_NO3 across pathways.
+
+    Parameters
+    ----------
+    adsorption_energies : dict
+        The energies handed to ``calculate_noxrr_overpotential``.
+    pathway_name : str
+    overpotential : float
+        eta returned by ``calculate_noxrr_overpotential`` (V).
+    dg_steps : list[float]
+        Step free energies returned by ``calculate_noxrr_overpotential`` (eV).
+
+    Returns
+    -------
+    dict
+        ``{}`` for a pathway that does not start from nitrate, or when '*NO3'
+        is not among the energies. Otherwise
+        ``dG_0V``      dG_ads at 0 V vs RHE (eV)
+        ``U_L``        limiting potential U_eq - eta (V vs RHE)
+        ``dG_at_U_L``  dG_ads at U_L (eV). Positive: nitrate does not adsorb
+                       spontaneously at the potential where the reduction
+                       steps turn downhill.
+        ``dE_vs_NO3``  E(*NO3) - E(*) - E(NO3), electronic, relative to the
+                       neutral gas-phase NO3 of the job; independent of the
+                       pin and of the pathway (eV)
+    """
+    pathway = NOXRR_PATHWAYS.get(pathway_name)
+    if pathway is None or '*NO3' not in adsorption_energies:
+        return {}
+    first = next(step for step in pathway["steps"] if step)
+    if first.get('NO3', 0) >= 0:
+        return {}
+
+    # *NO3 + 2 (H+ + e-) -> *NO2 + H2O: the first step without the bare site
+    # and the nitrate it consumes, starting from adsorbed nitrate instead
+    reduction = {q: c for q, c in first.items() if q not in ('*', 'NO3')}
+    reduction['*NO3'] = -1
+    dg_reduction = sum((adsorption_energies[q] + _ZPE[q]) * c for q, c in reduction.items())
+
+    dg_ads_0 = dg_steps[0] - dg_reduction
+    u_lim = pathway["equilibrium_potential"] - overpotential
+    return {
+        "dG_0V": float(dg_ads_0),
+        "U_L": float(u_lim),
+        "dG_at_U_L": float(dg_ads_0 - u_lim),
+        "dE_vs_NO3": float(adsorption_energies['*NO3'] - adsorption_energies['*']
+                           - adsorption_energies['NO3']),
+    }
+
+
+def noxrr_descriptors(adsorption_energies, pathway_name, overpotential, dg_steps):
+    """Per-site descriptors of a NOXRR pathway, for ``attributes["descriptors"]``
+    of the stored row. Empty for pathways that have none."""
+    nitrate = nitrate_adsorption_descriptor(adsorption_energies, pathway_name, overpotential, dg_steps)
+    return {"nitrate_adsorption": nitrate} if nitrate else {}
