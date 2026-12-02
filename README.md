@@ -80,16 +80,19 @@ These models can be used for rapid structure relaxation and screening before mor
 UvSiB is structured as an **AiiDA plugin**. The main components are:
 
 ```text
-uvsib/
-├── codes/          # AiiDA calculations, parsers, workchains, and executable templates
-│                   #   (mattergen, gnome, diffcsp, mattersim, mace, upet, uma,
-│                   #    minimahopping, electronic, vasp)
-├── workchains/     # Higher-level scientific workflows
-├── workflows/      # Workflow orchestration and settings
-├── db/             # SQLAlchemy database models and utility functions
-├── docs/           # Developer and installation notes
+uvsib/                      # repository root
+├── src/
+│   └── uvsib/              # the installable Python package (everything imported as `uvsib.*`)
+│       ├── codes/          # AiiDA calculations, parsers, workchains, and executable templates
+│       │                   #   (mattergen, gnome, diffcsp, mattersim, mace, upet, uma,
+│       │                   #    minimahopping, electronic, vasp)
+│       │   └── files/      # runner scripts + data files staged into calculations (package data)
+│       ├── workchains/     # Higher-level scientific workflows
+│       ├── workflows/      # Workflow orchestration and settings
+│       └── db/             # SQLAlchemy database models and utility functions
+├── docs/                   # Developer and installation notes (not installed)
 ├── setup.py
-└── setup.json      # Package metadata, dependencies, and AiiDA entry points
+└── setup.json              # Package metadata, dependencies, and AiiDA entry points
 ```
 
 ### Registered workflows
@@ -135,7 +138,7 @@ report / plotting helpers, imported lazily).
 ### Per-workflow / remote-code packages
 
 Most heavy calculations run on remote computers, each with its **own isolated virtual environment**
-holding only what that one runner (`codes/files/*.py`) needs. These are **not** declared in `setup.json`.
+holding only what that one runner (`src/uvsib/codes/files/*.py`) needs. These are **not** declared in `setup.json`.
 
 **Band-gap / light-harvesting screen** (`electronic` code — see `docs/venv_electronic_build.md`):
 
@@ -169,8 +172,12 @@ python -m venv .venv
 source .venv/bin/activate
 
 python -m pip install --upgrade pip
-python -m pip install -e .
+python -m pip install -e .   # or `pip install .` for a regular (non-editable) install
 ```
+
+No `PYTHONPATH` changes are needed: the sources live in `src/uvsib/` and are
+installed into the environment by `pip`. Your run directory (with `run.py`, `input.yaml`,
+`config.yaml`) can live anywhere.
 
 Confirm that AiiDA can discover the plugin entry points:
 
