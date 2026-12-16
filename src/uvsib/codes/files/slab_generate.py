@@ -178,7 +178,7 @@ def process_slab(slab, target_vacuum=10.0, angle_tol=1.0):
     return Slab(
         lattice=new_lattice,
         species=[site.specie for site in slab],
-        coords=[site.coords for site in slab],
+        coords=cart_coords - np.array([0.0, 0.0, z_min - 1.0]),  # lowest atom at z = 1 A
         miller_index=slab.miller_index,
         oriented_unit_cell=slab.oriented_unit_cell,
         shift=slab.shift,

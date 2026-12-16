@@ -1087,6 +1087,10 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
     adsorbates = {}
 
     for name in pathway.intermediates:
+        # The CHE ladders (workchains/co2rr.py) start from CO2(g) and never use
+        # *CO2; relaxing it would only reject sites where CO2 does not bind.
+        if name == "CO2_ads":
+            continue
         # Skip "bare surface" markers that aren't registered adsorbates
         if name in skip_if_not_registered and name not in _ADSORBATE_REGISTRY:
             continue
@@ -2139,6 +2143,10 @@ def generate_orr_adsorbates(pathway_name: str) -> tuple:
     adsorbates = {}
 
     for name in pathway.intermediates:
+        # The dissociative ladder (workchains/orr.py) starts from O2(g) and never
+        # uses *O2; the other pathways do need it.
+        if name == "O2_ads" and pathway_name == "4e_dissociative":
+            continue
         if name in _ADSORBATE_REGISTRY:
             adsorbates[name] = get_orr_adsorbate(name)
 
@@ -2443,6 +2451,10 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
     adsorbates = {}
 
     for name in pathway.intermediates:
+        # The dissociative ladder (workchains/nrr.py) starts from N2(g) and never
+        # uses *N2; the other pathways do need it.
+        if name == "N2_ads" and pathway_name == "dissociative":
+            continue
         if name in _ADSORBATE_REGISTRY:
             adsorbates[name] = get_nrr_adsorbate(name)
 

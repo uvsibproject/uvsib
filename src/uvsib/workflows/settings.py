@@ -20,8 +20,8 @@ with open(os.path.join(run_dir, 'config.yaml'), 'r', encoding='utf8') as fhandle
 api_key = configs['MP_API_KEY']['api_key']
 
 MAX_NUM_BULK = 5
-MAX_NUM_SURF = 4
-MAX_NUM_ADS = 2
+MAX_NUM_SURF = 5
+MAX_NUM_ADS = 5
 
 EHULL_ML = 0.1
 EHULL_SCAN = 0.1
@@ -231,8 +231,8 @@ def _check_uncertainty_committee():
 _check_uncertainty_committee()
 
 _PD_VERIFICATION = False
-_SKIP_CSP = False
-_SKIP_GEN = False
+_SKIP_CSP = True
+_SKIP_GEN = True
 
 code_folder_path =  os.path.join(uvsib_directory, 'codes')
 files_path = os.path.join(code_folder_path, 'files')

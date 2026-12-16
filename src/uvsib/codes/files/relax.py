@@ -5,6 +5,7 @@ from ase import Atoms
 from ase.optimize import FIRE
 from ase.optimize.bfgslinesearch import BFGSLineSearch
 from ase.filters import FrechetCellFilter
+from ase.neighborlist import natural_cutoffs, neighbor_list
 
 
 def ase_to_pmg(atoms):
@@ -35,6 +36,16 @@ def is_garbage(atoms, max_cell_component=100.0):
     """
     return any(abs(v) > max_cell_component for vec in atoms.cell.array for v in vec)
 
+def is_collapsed(atoms, scale=0.5):
+    """
+    Sanity check for overlapping atoms: a relaxation can "converge" to a
+    collapsed cell with an unphysically low MLIP energy, which then becomes the
+    hull minimum and hides every sound structure. Flags any pair of atoms,
+    periodic images included, closer than ``scale`` x the sum of their
+    covalent radii.
+    """
+    return len(neighbor_list("d", atoms, natural_cutoffs(atoms, mult=scale))) > 0
+
 def relax_structures(calc, fmax, max_steps):
     """
     Relax a list of ASE Atoms objects 
@@ -63,8 +74,10 @@ def relax_structures(calc, fmax, max_steps):
             opt = FIRE(cell_filter, logfile="opt.log")
             opt.run(fmax=fmax, steps=max_steps)
 
-        # blown-up cells are dropped and counted as failed, like non-converged ones
-        if opt.converged and not is_garbage(atoms):
+        # blown-up and collapsed cells are dropped and counted as failed, like
+        # non-converged ones. Checked after the relaxation on purpose: CSP starting
+        # structures often overlap and usually relax to a sound cell.
+        if opt.converged and not is_garbage(atoms) and not is_collapsed(atoms):
             energy = float(atoms.get_potential_energy())
             energies.append(energy)
             pmg_structure = ase_to_pmg(atoms)
