@@ -28,8 +28,8 @@ NRR_PATHWAYS = {
         "n_electrons": 6,
         "steps": [
             {},
-            {'*N2_ads': +1, '*':       -1, 'N2': -1},                        # N2 + * → *N2 (chemical adsorption)
-            {'*NNH':    +1, '*N2_ads': -1, 'H2': -1/2},                      # *N2 + (H+ + e-) → *NNH
+            {'*N2':     +1, '*':       -1, 'N2': -1},                        # N2 + * → *N2 (chemical adsorption)
+            {'*NNH':    +1, '*N2':     -1, 'H2': -1/2},                      # *N2 + (H+ + e-) → *NNH
             {'*NNH2':   +1, '*NNH':    -1, 'H2': -1/2},                      # *NNH + (H+ + e-) → *NNH2
             {'*N':      +1, 'NH3': +1, '*NNH2': -1, 'H2': -1/2},             # *NNH2 + (H+ + e-) → *N + NH3(g)
             {'*NH':     +1, '*N':      -1, 'H2': -1/2},                      # *N + (H+ + e-) → *NH
@@ -42,8 +42,8 @@ NRR_PATHWAYS = {
         "n_electrons": 6,
         "steps": [
             {},
-            {'*N2_ads': +1, '*':        -1, 'N2': -1},                       # N2 + * → *N2
-            {'*NNH':    +1, '*N2_ads':  -1, 'H2': -1/2},                     # *N2 + (H+ + e-) → *NNH
+            {'*N2':     +1, '*':        -1, 'N2': -1},                       # N2 + * → *N2
+            {'*NNH':    +1, '*N2':      -1, 'H2': -1/2},                     # *N2 + (H+ + e-) → *NNH
             {'*NHNH':   +1, '*NNH':     -1, 'H2': -1/2},                     # *NNH + (H+ + e-) → *NHNH (H to near N)
             {'*NHNH2':  +1, '*NHNH':    -1, 'H2': -1/2},                     # *NHNH + (H+ + e-) → *NHNH2
             {'*N2H4':   +1, '*NHNH2':   -1, 'H2': -1/2},                     # *NHNH2 + (H+ + e-) → *N2H4 (hydrazine)
@@ -73,7 +73,7 @@ def calculate_nrr_overpotential(adsorption_energies, pathway_name):
     ----------
     adsorption_energies : dict
         DFT or ML energies of surface intermediates. Required keys depend
-        on the pathway: '*N2_ads', '*NNH', '*NNH2', '*N', '*NH', '*NH2'
+        on the pathway: '*N2', '*NNH', '*NNH2', '*N', '*NH', '*NH2'
         for 'distal'; add '*NHNH', '*NHNH2', '*N2H4', '*NH3' for
         'alternating'; just '*N', '*NH', '*NH2' for 'dissociative'.
     pathway_name : str
@@ -94,7 +94,7 @@ def calculate_nrr_overpotential(adsorption_energies, pathway_name):
         If pathway_name is not supported.
     KeyError
         If a required adsorbate or gas-phase reference key is missing from
-        adsorption_energies (e.g. '*N2_ads', '*N', 'N2', 'NH3').
+        adsorption_energies (e.g. '*N2', '*N', 'N2', 'NH3').
     """
     if pathway_name not in NRR_PATHWAYS:
         raise ValueError(

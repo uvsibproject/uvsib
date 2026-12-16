@@ -58,7 +58,7 @@
 #   (only the adsorbate-localised modes; surface phonons are not counted).
 # * Naming matches codes/files/adsorbates.py:
 #     '*'           bare clean slab
-#     '*X'          adsorbed X (e.g. '*OH', '*CO2_ads', '*N2_ads')
+#     '*X'          adsorbed X (e.g. '*OH', '*CO2_ads', '*N2')
 #     'X'           gas-phase X (e.g. 'H2O', 'CO2')
 #
 # Structure
@@ -131,7 +131,7 @@ oer:
 # -----------------------------------------------------------------------
 orr:
   '*':       0.00
-  '*O2_ads': 0.15
+  '*O2':     0.15
   '*OOH':    0.43
   '*O':      0.07
   '*OH':     0.36
@@ -247,7 +247,7 @@ noxrr:
 # -----------------------------------------------------------------------
 nrr:
   '*':         0.00
-  '*N2_ads':   0.17
+  '*N2':       0.17
   '*NNH':      0.41
   '*NNH2':     0.68
   '*NHNH':     0.69
