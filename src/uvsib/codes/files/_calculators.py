@@ -10,7 +10,10 @@ and the workchain controls the backend + UMA task head via ``--ML_model`` and
 import os
 
 _UMA_TASKS = ("omat", "oc20", "oc22", "omol", "odac", "omc")
-_MACE_TASKS = ("omat_pbe", "omol", "spice_wB97M", "rgd1_b3lyp", "oc20_usemppbe", "matpes_r2scan")
+# "default" is the only head of the single-head checkpoints (e.g. MACE-MATPES-PBE-0);
+# the others belong to MACE-MH-1. MACE only warns about a head that the checkpoint
+# does not have and uses another one, so keep head and model file in step.
+_MACE_TASKS = ("default", "omat_pbe", "omol", "spice_wB97M", "rgd1_b3lyp", "oc20_usemppbe", "matpes_r2scan")
 
 # SevenNet (https://github.com/MDIL-SNU/SevenNet) pretrained keywords understood
 # by ``sevenn.calculator.SevenNetCalculator``. A local checkpoint path passed via

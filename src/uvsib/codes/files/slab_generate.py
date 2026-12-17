@@ -232,10 +232,10 @@ def generate_for_structure(calc, structure, max_miller_idx, from_manifest=False)
     with _time_limit(GEN_TIMEOUT_S):
         slabs = generate_all_slabs(conv_struct,
                                    max_index=max_miller_idx,
-                                   min_slab_size=4,
+                                   min_slab_size=10,  # A (see in_unit_planes)
                                    min_vacuum_size=10,
                                    max_normal_search=1,
-                                   in_unit_planes=True)
+                                   in_unit_planes=False)
 
     # Only keep orthogonal slabs (relaxation happens later, in chunks).
     orth_slabs = [process_slab(s) for s in slabs]

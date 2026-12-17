@@ -29,7 +29,7 @@ def get_options():
 def get_structures_file(structures):
     """ temp structure file """
     filename = "input_structures.json"
-    temp_dir = tempfile.gettempdir()
+    temp_dir = tempfile.mkdtemp()  # own folder per job: parallel jobs must not share the file
     file_path = os.path.join(temp_dir, filename)
     with open(file_path, 'w') as f:
         json.dump(structures, f)

@@ -2678,7 +2678,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
             relax.run(fmax=fmax, steps=max_steps)
         except Exception as e:
             raise RuntimeError(f"Cannot proceed without gas-phase reference '{name}': {e}")
-        if not relax.converged:
+        if not relax.converged():
             raise RuntimeError(f"Gas-phase reference '{name}' did not converge in {max_steps} steps")
 
         # Store the PER-MOLECULE energy: the reference cells pack several
@@ -2701,6 +2701,14 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
             clean_slab.info[model_key] = clean_slab_energy
         except Exception as e:
             raise RuntimeError(f"Cannot proceed without clean surface reference: {e}")
+        if not relax_clean.converged():
+            # every adsorption energy of this slab size refers to the clean slab
+            n_sets = len(set_data["adsorb_set"])
+            print(f"Warning: clean slab did not converge in {max_steps} steps; "
+                  f"skipping this slab size ({n_sets} adsorption sets)")
+            num_failed += n_sets
+            n_not_converged += n_sets
+            continue
 
         # Relax adsorbate structures
         for adsorb_set in set_data["adsorb_set"]:
@@ -2718,7 +2726,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                     n_relax_error += 1
                     break
 
-                if not relax.converged:
+                if not relax.converged():
                     num_failed += 1
                     n_not_converged += 1
                     break

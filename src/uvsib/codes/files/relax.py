@@ -77,7 +77,7 @@ def relax_structures(calc, fmax, max_steps):
         # blown-up and collapsed cells are dropped and counted as failed, like
         # non-converged ones. Checked after the relaxation on purpose: CSP starting
         # structures often overlap and usually relax to a sound cell.
-        if opt.converged and not is_garbage(atoms) and not is_collapsed(atoms):
+        if opt.converged() and not is_garbage(atoms) and not is_collapsed(atoms):
             energy = float(atoms.get_potential_energy())
             energies.append(energy)
             pmg_structure = ase_to_pmg(atoms)

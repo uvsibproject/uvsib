@@ -18,6 +18,9 @@ from uvsib.workchains.utils import load_zpe, che_overpotential
 
 _ZPE = load_zpe("orr")
 
+# Experimental free energy of O2 + 2 H2 -> 2 H2O (4 x 1.23 V), sign reversed
+G_ORR_TOTAL = 4.92  # eV
+
 # Pathway definitions. See co2rr.py for convention notes: each dict is ONE
 # elementary reaction (products +, reactants -); consumed (H+ + e-) -> 'H2':
 # -1/2, released H2O / H2O2 -> +1, consumed O2 -> -1. Steps are summed
@@ -98,7 +101,15 @@ def calculate_orr_overpotential(adsorption_energies, pathway_name):
     # alongside the surface intermediates and the clean slab. ZPE is added
     # inside che_overpotential, so the stored energies are raw electronic.
     pathway = ORR_PATHWAYS[pathway_name]
+    energies = dict(adsorption_energies)
+    if 'H2O' in energies:
+        # O2 is poorly described by PBE-level models: derive it from
+        # O2 + 2 H2 -> 2 H2O (-4.92 eV) instead of using its computed energy.
+        # The 2e- route has no H2O reference and keeps the computed O2.
+        energies['O2'] = (2 * (energies['H2O'] + _ZPE['H2O'])
+                          - 2 * (energies['H2'] + _ZPE['H2'])
+                          + G_ORR_TOTAL - _ZPE['O2'])
     return che_overpotential(
-        pathway["steps"], adsorption_energies, _ZPE,
+        pathway["steps"], energies, _ZPE,
         pathway["equilibrium_potential"], reduction=True,
     )
