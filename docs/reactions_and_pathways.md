@@ -117,6 +117,7 @@ Dispatch key: `{"CER": "<pathway_name>"}`. CHE referenced to the Cl⁻/Cl₂ cou
 
 Pathways implemented
 --------------------
+- ``'volmer'``           : \* + Cl⁻ → \*Cl, then \*Cl → ½ Cl₂(g) + \*  (name used by the web frontend; covers the next two, which give identical results)
 - ``'volmer_tafel'``     : \* + Cl⁻ → \*Cl, then 2 \*Cl → Cl₂(g) + 2 \*    (Pt, Ru, Pd)
 - ``'volmer_heyrovsky'`` : \* + Cl⁻ → \*Cl, then \*Cl + Cl⁻ → Cl₂(g) + \*  (RuO₂, IrO₂)
 - ``'krishtalik'``       : \*O + Cl⁻ → \*OCl, then \*OCl + Cl⁻ → Cl₂ + \*O  (RuO₂, IrO₂, Co₃O₄)
@@ -136,6 +137,7 @@ single intermediate, |ΔG_H\*| ≈ 0 marks the volcano apex.
 
 Pathways implemented
 --------------------
+- ``'volmer'``           : \* + H⁺ + e⁻ → \*H, then \*H → ½ H₂(g) + \*  (name used by the web frontend; covers the next two, which give identical results)
 - ``'volmer_tafel'``     : \* + H⁺ + e⁻ → \*H, then 2 \*H → H₂(g) + 2 \*    (Pt, Pd, Ir)
 - ``'volmer_heyrovsky'`` : \* + H⁺ + e⁻ → \*H, then \*H + H⁺ + e⁻ → H₂(g) + \*  (MoS₂, Au, Ag, Ni–Mo)
 
@@ -313,8 +315,8 @@ where `adsorption_energies` is a dict keyed by `*X` adsorbate names,
 | OER      | `workchains/oer.py`     | (4e- mechanism, fixed)                             |
 | CO2RR    | `workchains/co2rr.py`   | `co2_to_co`, `co2_to_hcooh`, `co_to_ch4`, `co_to_ch3oh`, `co_to_c2h4`, `co2_to_ch4`, `co2_to_ch3oh` |
 | NOXRR    | `workchains/noxrr.py`   | `no_dissociative`, `no_to_nh3_noh`, `no_to_nh3_nhoh`, `no_to_n2o`, `no2_to_no`, `no3_to_nh3`, `no3_to_n2` |
-| CER      | `workchains/cer.py`     | `volmer_tafel`, `volmer_heyrovsky`, `krishtalik`   |
-| HER      | `workchains/her.py`     | `volmer_tafel`, `volmer_heyrovsky`                 |
+| CER      | `workchains/cer.py`     | `volmer`, `volmer_tafel`, `volmer_heyrovsky`, `krishtalik` |
+| HER      | `workchains/her.py`     | `volmer`, `volmer_tafel`, `volmer_heyrovsky`       |
 | ORR      | `workchains/orr.py`     | `4e_associative`, `4e_dissociative`, `2e_to_h2o2`  |
 | NRR      | `workchains/nrr.py`     | `distal`, `alternating`, `dissociative`            |
 

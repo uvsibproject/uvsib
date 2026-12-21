@@ -13,18 +13,17 @@
 # (audited 2026-06-14)
 #
 # che_overpotential() adds (E_elec + value-here) per species; the values
-# below are ZERO-POINT energies ONLY (except H2), so each step is an enthalpy at 0 K,
+# below are ZERO-POINT energies ONLY, so each step is an enthalpy at 0 K,
 # NOT a 298 K free energy. Two further corrections matter for absolute eta:
 #
 #   * Thermal part  (ZPE + \int Cp dT - T S, 298 K):  YES, AVAILABLE.
 #     Tabulated/computable for every gas + adsorbed species from the cited
 #     literature. Replacing the gas-phase ZPE here with the full free-energy
 #     correction is a real improvement but only PARTIALLY removes the
-#     unphysical negative overpotentials.   STATUS: applied to H2 only
-#     (2026-12-16): H2 = ZPE 0.27 - TS 0.41 = -0.14 eV (298 K, 1 bar), because
-#     1/2 H2 enters every (H+ + e-) step. H2O needs none: its reference is an ice
-#     crystal, within ~0.02 eV of liquid water. O2 is derived from H2O and H2 in
-#     orr.py. All other gases (CO2, N2, NH3, Cl2, ...) are still ZPE only.
+#     unphysical negative overpotentials.   STATUS: not applied to any species;
+#     every entry, gas-phase and adsorbed, is a 0 K ZPE. (From 2026-12-16 to
+#     2026-12-21 H2 alone was -0.14 eV = ZPE 0.27 - TS 0.41 at 298 K; reverted
+#     to 0.27 so that all species are on the same footing.)
 #
 #   * Electronic part  (per-molecule shift fixing the MLIP gas-reference
 #     error):  PARTIALLY ADDRESSED by the thermodynamic pin (below). The full
@@ -93,7 +92,7 @@
 # DFT compilations). Used for all reactions.
 # -----------------------------------------------------------------------
 gas_phase:
-  H2:    -0.14
+  H2:     0.27
   H2O:    0.56
   O2:     0.10
   H2O2:   0.69
@@ -123,7 +122,7 @@ oer:
   '*OH':   0.36
   '*OOH':  0.43
   # Gas-phase refs needed by this reaction
-  H2:     -0.14
+  H2:      0.27
   H2O:     0.56
   O2:      0.10
 
@@ -140,7 +139,7 @@ orr:
   '*O':      0.07
   '*OH':     0.36
   # Gas-phase refs
-  H2:       -0.14
+  H2:        0.27
   H2O:       0.56
   O2:        0.10
   H2O2:      0.69
@@ -154,7 +153,7 @@ her:
   '*':    0.00
   '*H':   0.17
   # Gas-phase refs
-  H2:    -0.14
+  H2:     0.27
   H2O:    0.56
 
 
@@ -170,7 +169,7 @@ cer:
   '*O':     0.07
   # Gas-phase refs
   Cl2:      0.03
-  H2:      -0.14
+  H2:       0.27
   H2O:      0.56
 
 
@@ -197,7 +196,7 @@ co2rr:
   '*OH':         0.36
   '*H':          0.17
   # Gas-phase refs
-  H2:     -0.14
+  H2:      0.27
   H2O:     0.56
   CO2:     0.31
   CO:      0.13
@@ -232,7 +231,7 @@ noxrr:
   '*OH':       0.36
   '*H2O':      0.67
   # Gas-phase refs
-  H2:    -0.14
+  H2:     0.27
   H2O:    0.56
   'NO':   0.12      # quoted: bare NO is YAML 1.1 boolean False
   NO2:    0.24
@@ -263,7 +262,7 @@ nrr:
   '*NH3':      0.94
   '*H':        0.17
   # Gas-phase refs
-  H2:    -0.14
+  H2:     0.27
   H2O:    0.56
   N2:     0.15
   NH3:    0.90

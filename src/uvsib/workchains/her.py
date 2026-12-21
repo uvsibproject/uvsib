@@ -6,11 +6,14 @@ intermediate is *H; the Sabatier volcano apex is |ΔG_H*| ≈ 0.
 
 Supported pathways
 ------------------
+volmer            : * + H+ + e- → *H,  then *H → 1/2 H2(g) + *  (per *H)
 volmer_tafel      : * + H+ + e- → *H,  then 2 *H → H2(g) + 2 *
 volmer_heyrovsky  : * + H+ + e- → *H,  then *H + H+ + e- → H2(g) + *
 
-Both pathways share the same thermodynamic profile (only *H matters in
-CHE); they differ in the kinetic split between the two electron transfers.
+All pathways share the same thermodynamic profile (only *H matters in CHE);
+Tafel and Heyrovsky differ in kinetics, which CHE does not capture. 'volmer' is
+the name the web frontend submits and covers both; the two older names are kept
+so that existing results and submissions stay valid.
 """
 
 from uvsib.workchains.utils import load_zpe, che_overpotential
@@ -25,6 +28,15 @@ _ZPE = load_zpe("her")
 # profile (only *H matters in CHE). The desorption is written per *H so the
 # 2-site Tafel and 1-e Heyrovsky give the same single-site PDS.
 HER_PATHWAYS = {
+    "volmer": {
+        "equilibrium_potential": 0.00,   # V vs RHE (HER reference)
+        "n_electrons": 2,
+        "steps": [
+            {},
+            {'*H': +1, '*':  -1, 'H2': -1/2},                     # Volmer: * + (H+ + e-) → *H
+            {'*':  +1, '*H': -1, 'H2': +1/2},                     # Desorption (per *H, Tafel or Heyrovsky): *H → 1/2 H2(g) + *
+        ],
+    },
     "volmer_tafel": {
         "equilibrium_potential": 0.00,   # V vs RHE (HER reference)
         "n_electrons": 2,
@@ -54,7 +66,7 @@ def calculate_her_overpotential(adsorption_energies, pathway_name):
     adsorption_energies : dict
         DFT or ML energies of surface intermediates. Required key: '*H'.
     pathway_name : str
-        One of: 'volmer_tafel', 'volmer_heyrovsky'.
+        One of: 'volmer', 'volmer_tafel', 'volmer_heyrovsky'.
 
     Returns
     -------

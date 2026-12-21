@@ -1685,6 +1685,7 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
 
     Pathways implemented
     --------------------
+    - 'volmer'            : * + Cl⁻ → *Cl, then *Cl → ½ Cl₂(g) + *  (frontend name; covers the next two)
     - 'volmer_tafel'      : * + Cl⁻ → *Cl, then 2*Cl → Cl₂(g)      (metallic Pt, Ru)
     - 'volmer_heyrovsky'  : * + Cl⁻ → *Cl, then *Cl + Cl⁻ → Cl₂(g) (RuO₂, IrO₂)
     - 'krishtalik'        : *O + Cl⁻ → *OCl, then *OCl + Cl⁻ → Cl₂(g) + *O
@@ -1767,6 +1768,28 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
     def _reg(pw: ReactionPathway) -> ReactionPathway:
         _PATHWAYS[pw.name] = pw
         return pw
+
+    # 0 ── Volmer: single pathway submitted by the web frontend, per *Cl
+    _reg(ReactionPathway(
+        name="volmer",
+        description="CER via Volmer adsorption and desorption (Tafel or Heyrovsky)",
+        overall_reaction="2 Cl- → Cl2 + 2 e-",
+        selectivity_metals=["Pt", "Ru", "Pd"],
+        steps=[
+            ReactionStep(
+                reactant="Cl", product="Cl",
+                step_type="electrochemical", electrons=-1, protons=0,
+                notes="Volmer: * + Cl- → *Cl + e- (CHE w.r.t. Cl-/Cl2 couple)",
+            ),
+            ReactionStep(
+                reactant="Cl", product="Cl",  # bare-surface marker
+                step_type="chemical", electrons=0, protons=0,
+                released=["Cl2"],
+                notes="Desorption per *Cl: *Cl → 1/2 Cl2(g) + *; stands for both "
+                      "Tafel and Heyrovsky, which are identical in CHE",
+            ),
+        ],
+    ))
 
     # 1 ── Volmer + Tafel: electrochemical adsorption + chemical recombination
     _reg(ReactionPathway(
@@ -1868,6 +1891,7 @@ def generate_her_adsorbates(pathway_name: str) -> tuple:
 
     Pathways implemented
     --------------------
+    - 'volmer'           : * + H⁺ + e⁻ → *H, then *H → ½ H₂(g) + *  (frontend name; covers the next two)
     - 'volmer_tafel'     : * + H⁺ + e⁻ → *H, then 2*H → H₂(g) + 2*  (Pt, MoS₂)
     - 'volmer_heyrovsky' : * + H⁺ + e⁻ → *H, then *H + H⁺ + e⁻ → H₂(g) + *
 
@@ -1908,6 +1932,27 @@ def generate_her_adsorbates(pathway_name: str) -> tuple:
     def _reg(pw: ReactionPathway) -> ReactionPathway:
         _PATHWAYS[pw.name] = pw
         return pw
+
+    _reg(ReactionPathway(
+        name="volmer",
+        description="HER via Volmer adsorption and desorption (Tafel or Heyrovsky)",
+        overall_reaction="2 H+ + 2 e- → H2",
+        selectivity_metals=["Pt", "Pd", "Ir"],
+        steps=[
+            ReactionStep(
+                reactant="H", product="H",
+                step_type="electrochemical", electrons=-1, protons=1,
+                notes="Volmer: * + H+ + e- → *H",
+            ),
+            ReactionStep(
+                reactant="H", product="H",  # bare-surface marker
+                step_type="chemical", electrons=0, protons=0,
+                released=["H2"],
+                notes="Desorption per *H: *H → 1/2 H2(g) + *; stands for both "
+                      "Tafel and Heyrovsky, which are identical in CHE",
+            ),
+        ],
+    ))
 
     _reg(ReactionPathway(
         name="volmer_tafel",
