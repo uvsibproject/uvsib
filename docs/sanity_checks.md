@@ -118,8 +118,24 @@ absurd energy. It needs at least 4 sites per species to form a band.
   stripped).
 - **Hook point.** In `run_relaxation`, immediately after the convergence check
   and energy read, a failing structure is treated exactly like a relaxation
-  failure: its set is dropped and the reason recorded. The all-or-nothing set
-  logic is unchanged.
+  failure: that structure is dropped and the reason recorded. Its set is then
+  incomplete and gives no single-site candidate, but the remaining adsorbates
+  of the site are still relaxed and, if valid, kept under `partial` in
+  `output.json` for the most-stable-site ladder (see
+  `docs/adsorbates_workchain.md`).
+
+## Lattice-oxygen bond (most-stable ladder only)
+
+On oxides an adsorbate O can bond to a lattice O instead of a metal atom and
+form a peroxo species (M-O-O*, O-O 1.3-1.5 A). Layers 1 and 2 accept it: it
+is bound to the slab and the adsorbate itself is intact. It is a different
+species from the M-O* of the mechanism and often more stable, so the
+most-stable-site ladder would pick it. `workchains/ladder.py`
+(`lattice_oxygen_contact`) therefore leaves out of the ladder every
+intermediate with an adsorbate O closer than `LATTICE_O_CUTOFF` = 1.65 A to a
+slab O. Single-site candidates are not changed; their flagged intermediates
+are listed in the row's `attributes["lattice_o"]` (`{species: distance}`).
+Metal slabs have no lattice O and are not affected.
 
 ## rejected.json
 

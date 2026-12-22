@@ -157,17 +157,23 @@ For each selected clean slab, `codes/files/adsorbates.py`:
 4. Finds adsorption sites with `AdsorbateSiteFinder`.
 5. Tests several surface repeats from `get_multipliers()`.
 6. Places all required intermediates on ontop, bridge, and hollow sites.
-7. Drops initial placements with unreasonable short distances.
+7. Drops initial placements with unreasonable short distances (only that
+    adsorbate; the site keeps the others).
 8. Relaxes gas references once, storing per-molecule reference energies.
 9. Relaxes the clean slab for each repeat.
-10. Relaxes every adsorbate in a complete site/intermediate set.
+10. Relaxes every placed adsorbate of each site; a failed adsorbate does not
+    stop the others on the same site.
 11. Applies post-relaxation sanity checks only if validation is enabled. The
     runner default is enabled, but the registered workflow currently passes
     `--no-validate`.
 12. Writes `output.json`, `total.txt`, `failed.txt`, and `rejected.json`.
 
-Only complete relaxed sets are returned. If one intermediate in a site set
-fails relaxation or validation, that set is dropped and other sites continue.
+Complete relaxed sets (every pathway intermediate placed, relaxed and valid)
+are returned under `structures`, as before. The valid intermediates of
+incomplete sets are returned under `partial`; they carry no references, which
+are given once in `clean_slabs` (one per converged repeat) and `gas_refs`.
+`summary` adds `n_partial`, `n_partial_structures` and
+`n_placement_failed_ads`.
 
 The retrieved `output.json` has this shape:
 
@@ -184,7 +190,14 @@ The retrieved `output.json` has this shape:
         "<ase.io.jsonio encoded clean slab>"
       ]
     }
-  ]
+  ],
+  "partial": [
+    {"site_type": "bridge", "ads_coord": [0.0, 0.0, 0.0], "repeat": [1, 1, 1],
+     "structures": ["<encoded valid adsorbate slab>"]}
+  ],
+  "clean_slabs": [{"repeat": [1, 1, 1], "structure": "<encoded clean slab>"}],
+  "gas_refs": ["<encoded gas reference>"],
+  "summary": {"n_relaxed": 1, "n_partial": 1, "...": "..."}
 }
 ```
 
@@ -201,8 +214,12 @@ and skipped. If every selected sub-workflow fails, the work chain exits with
 For successful jobs, the work chain stores:
 
 ```python
-self.ctx.ml_results["<structure_uuid>_<surface_id>"] = output_dict["structures"]
+self.ctx.ml_results["<structure_uuid>_<surface_id>"] = {
+    "structures": ..., "partial": ..., "clean_slabs": ..., "gas_refs": ...}
 ```
+
+`partial`, `clean_slabs` and `gas_refs` are empty for jobs run before they
+existed.
 
 ### ML Result Storage
 
@@ -239,6 +256,36 @@ eta, dG_steps, dG_cumulative
 If a pathway-required intermediate is missing, that adsorption set is skipped
 with a report message. This can happen when the runner drops a fragile relaxed
 intermediate during validation.
+
+### Most-stable-site ladder
+
+A single-site candidate puts every intermediate on the same starting site, and
+the lowest eta over many such sites is biased low. The standard CHE analysis
+uses the most stable configuration of each intermediate instead. After the
+single-site rows, `store_results_ml()` therefore builds one ladder per surface
+and supercell repeat (`workchains/ladder.py`, `most_stable_sets`):
+
+- all valid intermediates of that repeat are pooled, from complete and partial
+  sets; repeats (coverages) are never mixed;
+- per species the lowest-energy structure is taken;
+- intermediates with an adsorbate O bonded to a lattice O (O-O < 1.65 A,
+  peroxo species on oxides, see `docs/sanity_checks.md`) are left out;
+- the clean slab and gas references of that repeat complete the set, so the
+  reaction calculator, the uncertainty work chain and AKMC read it unchanged.
+
+A ladder with a missing intermediate is skipped (counted in the diagnostics
+as `n_ladder_missing` / `ladder_missing`); the eta threshold applies as for
+single-site rows. A stored ladder row has `site_type = "most_stable"`,
+`ads_coord = {species: coordinate}` and
+`attributes = {"ladder": "most_stable", "sources": {species: {site_type,
+ads_coord, energy, from}}, "n_valid": {...}, "n_lattice_o": {...},
+"lattice_o_cutoff": 1.65}`. Single-site rows get `attributes["ladder"] =
+"single_site"` (rows without the key are single-site rows from older runs).
+
+The pipeline report, the best-candidate agreement of the uncertainty stage and
+AKMC prefer ladder rows: the best candidate is the lowest-eta ladder whenever
+one exists. The report shows the lowest single-site eta as a secondary value.
+Old results gain ladder rows only when the adsorbates stage is run again.
 
 The eta-threshold filter is active: candidates with `eta > eta_threshold`
 (currently `2.0` for every reaction) are skipped before storage. Only
@@ -278,8 +325,8 @@ This creates a `DBSurfaceMLAdsorbate` row with:
 | `composition` | Current `chemical_formula`. |
 | `reaction` | Reaction key. |
 | `reaction_path` | Pathway name. |
-| `site_type` | Adsorption site class, usually `ontop`, `bridge`, or `hollow`. |
-| `ads_coord` | Adsorption coordinate returned by pymatgen. |
+| `site_type` | Adsorption site class, usually `ontop`, `bridge`, or `hollow`; `most_stable` for a ladder row. |
+| `ads_coord` | Adsorption coordinate returned by pymatgen; `{species: coordinate}` for a ladder row. |
 | `repeat` | Surface repeat used for this adsorption set. |
 | `eta` | Computed overpotential. |
 | `dG_steps` | Step-wise free energies from the reaction calculator. |

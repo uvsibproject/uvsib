@@ -5,6 +5,7 @@ from aiida.engine import WorkChain
 from aiida.orm import Dict, List, Str
 from aiida.plugins import WorkflowFactory
 from uvsib.db.tables import DBSurfaceMLAdsorbate
+from uvsib.workchains.ladder import LADDER_MOST_STABLE, ladder_kind
 from uvsib.db.utils import query_by_columns, add_akmc_events, merge_row_attributes
 from uvsib.workchains.utils import get_code, get_model_device
 from uvsib.workflows import settings
@@ -58,7 +59,10 @@ class AKMCWorkChain(WorkChain):
                 "reaction_path": self.ctx.reaction_path,
             },
         )
-        rows = sorted(rows, key=lambda row: row.eta)
+        # most-stable-site ladder rows when the composition has any (their
+        # eta is the reported one), else the single-site rows as before
+        ladder_rows = [row for row in rows if ladder_kind(row.attributes) == LADDER_MOST_STABLE]
+        rows = sorted(ladder_rows or rows, key=lambda row: row.eta)
 
         # Each row is one complete adsorption path (one surface/site holding
         # *O, *OH, *OOH, ...). Keep the max_paths lowest-eta rows and run AKMC

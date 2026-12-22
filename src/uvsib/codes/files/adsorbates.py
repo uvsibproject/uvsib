@@ -2586,16 +2586,20 @@ def generate_adsorbed_structures(reaction: str, pathway_name: str = "") -> dict:
     site_types = ['ontop', 'bridge', 'hollow']
     adsorption_sets = {}
     # site counts for the per-surface diagnostics: every (repeat, site) tried,
-    # and those dropped because an adsorbate could not be placed without overlap
+    # the sites where at least one adsorbate could not be placed without
+    # overlap, and the number of such adsorbates. A site keeps the adsorbates
+    # that could be placed (they feed the most-stable-site ladder downstream);
+    # it is dropped only when none could be placed.
     n_sites = 0
     n_placement_failed = 0
+    n_placement_failed_ads = 0
     multipliers = get_multipliers(slab_pmg)
     for idx, repeat in enumerate(multipliers):
         clean_slab_pmg = asf.slab.copy()
         clean_slab_pmg.make_supercell(repeat)
         clean_slab = pmg_to_ase(clean_slab_pmg)
         clean_slab.info['adsorbate'] = "*"
-        adsorption_sets[idx] = {"clean_slab": clean_slab, "adsorb_set": []}
+        adsorption_sets[idx] = {"clean_slab": clean_slab, "repeat": repeat, "adsorb_set": []}
         for site_type in site_types:
             sites = sites_dict.get(site_type, [])
             for ads_coord in sites:
@@ -2603,7 +2607,10 @@ def generate_adsorbed_structures(reaction: str, pathway_name: str = "") -> dict:
                     "site_type": site_type,
                     "ads_coord": ads_coord,
                     "repeat": repeat,
-                    "structures": []
+                    "structures": [],
+                    # number of pathway adsorbates; a set is complete only if
+                    # all of them were placed AND relaxed (see run_relaxation)
+                    "n_expected": len(adsorbates),
                 }
 
                 for ads in adsorbates:
@@ -2614,16 +2621,18 @@ def generate_adsorbed_structures(reaction: str, pathway_name: str = "") -> dict:
                     ase_struct.info['adsorbate'] = ads.properties['adsorbate']
 
                     if not has_reasonable_distances(ase_struct):
-                        break
+                        # skip only this adsorbate; the others on this site stay
+                        n_placement_failed_ads += 1
+                        continue
                     adsorb_set["structures"].append(ase_struct)
 
                 # Gas-phase references are computed once in run_relaxation and
                 # attached per-set there, so per-site duplication is not needed.
                 n_sites += 1
-                if len(adsorb_set["structures"]) == len(adsorbates):
-                    adsorption_sets[idx]["adsorb_set"].append(adsorb_set)
-                else:
+                if len(adsorb_set["structures"]) < len(adsorbates):
                     n_placement_failed += 1
+                if adsorb_set["structures"]:
+                    adsorption_sets[idx]["adsorb_set"].append(adsorb_set)
 
     # Reference intramolecular bond graphs, keyed by adsorbate name, for the
     # post-relaxation identity check in run_relaxation (see docs/sanity_checks.md).
@@ -2639,6 +2648,7 @@ def generate_adsorbed_structures(reaction: str, pathway_name: str = "") -> dict:
     return {"sets": adsorption_sets, "gas_refs": gas_refs,
             "expected_graphs": expected_graphs,
             "placement": {"n_sites": n_sites, "n_placement_failed": n_placement_failed,
+                          "n_placement_failed_ads": n_placement_failed_ads,
                           "identity_check_skipped": bad_references}}
 
 
@@ -2671,8 +2681,10 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
     validate_adsorbates : bool, optional
         Run the default post-relaxation sanity checks (layers 0-2: finite
         energy, atom overlap, surface binding, molecular identity). A relaxed
-        adsorbate that fails is treated exactly like a relaxation failure and
-        its set is dropped; the reason is recorded in rejected.json. Default True.
+        adsorbate that fails is treated exactly like a relaxation failure: it
+        is dropped, which leaves its set incomplete (the set's other valid
+        adsorbates are kept under "partial"); the reason is recorded in
+        rejected.json. Default True.
     check_slab_integrity : bool, optional
         Opt-in layer 3: also reject a set if its slab reconstructs (max slab
         displacement vs the clean relaxed slab exceeds ``slab_max_disp``).
@@ -2696,6 +2708,8 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
     structures (with reasons) are written to rejected.json.
     """
     relaxed_sets = []
+    partial_sets = []
+    clean_slabs = []
     rejected = []
     num_failed = 0
     total_number = 0
@@ -2755,10 +2769,19 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
             n_not_converged += n_sets
             continue
 
-        # Relax adsorbate structures
+        clean_slab_json = jsonio.encode(clean_slab)
+        clean_slabs.append({"repeat": list(set_data["repeat"]), "structure": clean_slab_json})
+
+        # Relax adsorbate structures. A failed adsorbate (relaxation error, no
+        # convergence, rejected by the sanity checks) no longer ends its set:
+        # the remaining adsorbates of the site are still relaxed. Sets with
+        # every pathway adsorbate valid go to "structures" exactly as before;
+        # the valid adsorbates of the other sets go to "partial" and are only
+        # used by the most-stable-site ladder (AdsorbatesWorkChain).
         for adsorb_set in set_data["adsorb_set"]:
             site_type = adsorb_set["site_type"]
             ads_coords = adsorb_set["ads_coord"]
+            n_expected = adsorb_set.get("n_expected", len(adsorb_set["structures"]))
             relaxed_structures = []
             for adsorbed in adsorb_set["structures"]:
                 adsorbed.calc = calc
@@ -2769,19 +2792,20 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                     print(f"Warning: Relaxation failed for {adsorbed.info.get('adsorbate', 'unknown')}: {e}")
                     num_failed += 1
                     n_relax_error += 1
-                    break
+                    continue
 
                 if not relax.converged():
                     num_failed += 1
                     n_not_converged += 1
-                    break
+                    continue
 
                 ads_energy = adsorbed.get_potential_energy()
                 adsorbed.info[model_key] = ads_energy
 
                 # Post-relaxation sanity checks (layers 0-2 by default, +3 opt-in).
-                # A failure is treated like a relaxation failure: the set is
-                # dropped and the reason logged to rejected.json.
+                # A failure is treated like a relaxation failure: this adsorbate
+                # is dropped (so its set is incomplete) and the reason logged to
+                # rejected.json.
                 if validate_adsorbates:
                     name = adsorbed.info.get('adsorbate')
                     exp_graph = expected_graphs.get(name)
@@ -2800,21 +2824,29 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                                 "reason": verdict.reason})
                             num_failed += 1
                             n_rejected += 1
-                            break
+                            continue
 
                 relaxed_structures.append(jsonio.encode(adsorbed))
                 total_number += 1
 
-            # Only add complete relaxed sets with all adsorbates successfully relaxed
-            if len(relaxed_structures) == len(adsorb_set["structures"]):
+            # Complete sets (every pathway adsorbate placed, relaxed and valid)
+            # keep their old format; the valid adsorbates of incomplete sets
+            # are kept separately, without the shared references.
+            if relaxed_structures and len(relaxed_structures) == n_expected:
                 relaxed_set = {
                     "site_type": site_type,
                     "ads_coord": ads_coords.tolist(),
                     "repeat": adsorb_set["repeat"],
                     "structures": (relaxed_structures
                                    + relaxed_refs_json
-                                   + [jsonio.encode(clean_slab)])}
+                                   + [clean_slab_json])}
                 relaxed_sets.append(relaxed_set)
+            elif relaxed_structures:
+                partial_sets.append({
+                    "site_type": site_type,
+                    "ads_coord": ads_coords.tolist(),
+                    "repeat": adsorb_set["repeat"],
+                    "structures": relaxed_structures})
 
     # Layer 4 (opt-in): ensemble energy-outlier rejection across sites.
     n_outliers = 0
@@ -2833,9 +2865,17 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
         "n_rejected": n_rejected,
         "n_outliers": n_outliers,
         "n_relaxed": len(relaxed_sets),
+        "n_partial": len(partial_sets),
+        "n_partial_structures": sum(len(s["structures"]) for s in partial_sets),
         "validate": bool(validate_adsorbates),
     })
-    output = {'structures': relaxed_sets, 'summary': summary}
+    # "structures": complete sets, unchanged format (each with gas refs + clean
+    # slab). "partial": valid adsorbates of incomplete sets. "clean_slabs" (one
+    # per converged repeat) and "gas_refs" give the references of "partial"
+    # sets, which carry none of their own.
+    output = {'structures': relaxed_sets, 'partial': partial_sets,
+              'clean_slabs': clean_slabs, 'gas_refs': relaxed_refs_json,
+              'summary': summary}
     with open('output.json', 'w') as f:
         json.dump(output, f)
 

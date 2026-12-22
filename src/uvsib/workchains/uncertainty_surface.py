@@ -36,6 +36,7 @@ from uvsib.db.utils import query_by_columns, query_structure, merge_row_attribut
 from uvsib.workchains.utils import get_code, get_model_device
 from uvsib.workchains.surface_uncertainty import committee_surfaces, committee_adsorption
 from uvsib.workchains.adsorbates import REACTION_FUNCTIONS
+from uvsib.workchains.ladder import ladder_kind
 from uvsib.workflows import settings
 
 # format of the per-model single-point entries in the row attributes; entries
@@ -477,6 +478,7 @@ class AdsorptionUncertaintyWorkChain(WorkChain):
                 continue
             candidates.append({"row_id": str(row.id), "bulk_uuid": str(row.structure_uuid),
                                "surface_id": row.surface_id, "energies": energies,
+                               "ladder": ladder_kind(row.attributes),
                                "force_sq_sum": force_sq, "max_force_ads": max_ads})
         if not candidates:
             self.report("ERROR: no candidate has committee energies.")

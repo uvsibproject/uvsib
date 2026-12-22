@@ -15,6 +15,8 @@ from uvsib.workchains.cer import calculate_cer_overpotential
 from uvsib.workchains.her import calculate_her_overpotential
 from uvsib.workchains.nrr import calculate_nrr_overpotential
 from uvsib.workchains.orr import calculate_orr_overpotential
+from uvsib.workchains.ladder import (LADDER_MOST_STABLE, LADDER_SINGLE_SITE, LATTICE_O_CUTOFF,
+                                     lattice_oxygen_flags, most_stable_sets)
 from uvsib.workflows import settings
 
 MAX_NUM_ADS = settings.MAX_NUM_ADS
@@ -146,8 +148,12 @@ class AdsorbatesWorkChain(WorkChain):
                 continue
 
             output_dict = ads_wch.outputs.output_dict
-            self.ctx.ml_results[f"{str(uid)}_{fid}"] = output_dict["structures"]
             out = output_dict.get_dict()
+            # complete sets, plus (jobs from the partial-set version on) the
+            # valid adsorbates of incomplete sets and their references, for
+            # the most-stable-site ladder in store_results_ml
+            self.ctx.ml_results[f"{str(uid)}_{fid}"] = {
+                key: out.get(key) or [] for key in ("structures", "partial", "clean_slabs", "gas_refs")}
             self.ctx.diagnostics[fid] = {
                 "bulk_uuid": uid,
                 "job": "ok",
@@ -158,6 +164,13 @@ class AdsorbatesWorkChain(WorkChain):
                 "n_eta_above": 0,
                 "min_eta": None,
                 "n_stored": 0,
+                # most-stable-site ladder (one per supercell repeat)
+                "n_ladder": 0,
+                "n_ladder_missing": 0,
+                "ladder_missing": {},
+                "ladder_min_eta": None,
+                "n_ladder_stored": 0,
+                "n_lattice_o": {},
             }
 
         if len(failed) == len(self.ctx.selected_surfaces):
@@ -186,32 +199,36 @@ class AdsorbatesWorkChain(WorkChain):
                 self.report(f"WARNING: could not store adsorbate diagnostics for surface {fid}: {exc}")
 
     def store_results_ml(self):
-        """Store ML results """
+        """Store ML results: one row per complete adsorption site (single-site
+        candidates, as before) and one row per supercell repeat of each
+        surface built from the most stable valid configuration of every
+        intermediate (most-stable-site ladder, ``attributes["ladder"]``)."""
         reaction_map = REACTION_FUNCTIONS
 
         if self.ctx.reaction not in reaction_map:
             self.report(f"The reaction {self.ctx.reaction} is not known")
             return self.exit_codes.ERROR_CALCULATION_FAILED
 
-        # self.report(f"Storing {self.ctx.reaction} ML results.")
         calc_method, eta_threshold = reaction_map[self.ctx.reaction]
+        energy_key = '{}_energy'.format(str(settings.inputs['adsorbates']['model']).lower())
         slab_cache = {}
-        for parent_key, adsorption_sets in self.ctx.ml_results.items():
+        for parent_key, result in self.ctx.ml_results.items():
             uuid_str, surface_id = parent_key.split("_")
             if surface_id not in slab_cache:
                 slab_cache[surface_id] = query_by_columns(DBSurface, {"id": surface_id})[0]
             slab_row = slab_cache[surface_id]
             miller_index = slab_row.slab["miller_index"]
-            for adsorb_set in adsorption_sets:
+            diag = self.ctx.diagnostics[surface_id]
+            store = dict(uuid_str=uuid_str, surface_id=surface_id, miller_index=miller_index)
+
+            # -- single-site candidates (unchanged, plus the lattice-O flags) --
+            for adsorb_set in result["structures"]:
                 site_type = adsorb_set["site_type"]
-                ads_coord = adsorb_set["ads_coord"]
-                repeat = adsorb_set["repeat"]
                 energy_set = {}
                 for ads_json in adsorb_set["structures"]:
                     adsorbed = jsonio.decode(ads_json)
-                    energy_set[adsorbed.info["adsorbate"]] = adsorbed.info['{}_energy'.format(str(settings.inputs['adsorbates']['model']).lower())]
+                    energy_set[adsorbed.info["adsorbate"]] = adsorbed.info[energy_key]
 
-                diag = self.ctx.diagnostics[surface_id]
                 try:
                     eta, dG_steps, dG_cumulative = calc_method(energy_set, self.ctx.reaction_path)
                 except KeyError as missing:
@@ -237,21 +254,70 @@ class AdsorbatesWorkChain(WorkChain):
                     continue
 
                 diag["n_stored"] += 1
-                self.ctx.candidates += 1
-                describe = REACTION_DESCRIPTORS.get(self.ctx.reaction)
-                descriptors = describe(energy_set, self.ctx.reaction_path, eta, dG_steps) if describe else {}
-                add_surface_ml_adsorbate(existing_uuid=uuid_str, surf_id=surface_id, surface_miller_index=miller_index,
-                                         comp=self.ctx.chemical_formula,
-                                         react=self.ctx.reaction, react_path=self.ctx.reaction_path,
-                                         site_type=site_type, ads_coord=ads_coord, repeat=repeat,
-                                         e=eta, dG_steps=dG_steps, dG_cumulative=dG_cumulative,
-                                         ad_set=adsorb_set,
-                                         attributes={"descriptors": descriptors} if descriptors else None)
+                attributes = {"ladder": LADDER_SINGLE_SITE}
+                # intermediates whose O is bonded to a lattice O (peroxo on
+                # oxides): reported, but the single-site eta is kept as is
+                flags = lattice_oxygen_flags(adsorb_set["structures"])
+                if flags:
+                    attributes["lattice_o"] = flags
+                self._store_row(store, energy_set, adsorb_set, eta, dG_steps, dG_cumulative, attributes)
+
+            # -- most-stable-site ladder, one per supercell repeat --
+            ladders = most_stable_sets(result["structures"], energy_key,
+                                       partial_sets=result.get("partial"),
+                                       clean_slabs=result.get("clean_slabs"),
+                                       gas_refs=result.get("gas_refs"))
+            for ladder in ladders:
+                diag["n_ladder"] += 1
+                for name, n in ladder["n_lattice_o"].items():
+                    diag["n_lattice_o"][name] = diag["n_lattice_o"].get(name, 0) + n
+                energy_set = ladder["energies"]
+                try:
+                    eta, dG_steps, dG_cumulative = calc_method(dict(energy_set), self.ctx.reaction_path)
+                except KeyError as missing:
+                    name = str(missing.args[0])
+                    diag["n_ladder_missing"] += 1
+                    diag["ladder_missing"][name] = diag["ladder_missing"].get(name, 0) + 1
+                    self.report(
+                        f"No most-stable ladder for {self.ctx.reaction}/{self.ctx.reaction_path} on "
+                        f"surface {surface_id}, repeat {ladder['repeat']}: no valid {name} "
+                        f"(have: {sorted(energy_set)}).")
+                    continue
+                if diag["ladder_min_eta"] is None or eta < diag["ladder_min_eta"]:
+                    diag["ladder_min_eta"] = float(eta)
+                if eta > eta_threshold:
+                    continue
+                diag["n_ladder_stored"] += 1
+                adsorb_set = {key: ladder[key] for key in ("site_type", "ads_coord", "repeat", "structures")}
+                attributes = {
+                    "ladder": LADDER_MOST_STABLE,
+                    "sources": ladder["sources"],
+                    "n_valid": ladder["n_valid"],
+                    "n_lattice_o": ladder["n_lattice_o"],
+                    "lattice_o_cutoff": LATTICE_O_CUTOFF,
+                }
+                self._store_row(store, energy_set, adsorb_set, eta, dG_steps, dG_cumulative, attributes)
 
         for diag in self.ctx.diagnostics.values():
             if diag["job"] == "ok":
                 diag["eta_limit"] = float(eta_threshold)
         self._save_diagnostics()
+
+    def _store_row(self, store, energy_set, adsorb_set, eta, dG_steps, dG_cumulative, attributes):
+        """One DBSurfaceMLAdsorbate row (single site or most-stable ladder)."""
+        self.ctx.candidates += 1
+        describe = REACTION_DESCRIPTORS.get(self.ctx.reaction)
+        descriptors = describe(energy_set, self.ctx.reaction_path, eta, dG_steps) if describe else {}
+        if descriptors:
+            attributes = dict(attributes, descriptors=descriptors)
+        add_surface_ml_adsorbate(existing_uuid=store["uuid_str"], surf_id=store["surface_id"],
+                                 surface_miller_index=store["miller_index"],
+                                 comp=self.ctx.chemical_formula,
+                                 react=self.ctx.reaction, react_path=self.ctx.reaction_path,
+                                 site_type=adsorb_set["site_type"], ads_coord=adsorb_set["ads_coord"],
+                                 repeat=adsorb_set["repeat"],
+                                 e=eta, dG_steps=dG_steps, dG_cumulative=dG_cumulative,
+                                 ad_set=adsorb_set, attributes=attributes)
 
     def should_run_uncertainty(self):
         """Committee eta uncertainty (AdsorptionUncertaintyWorkChain). Opt-in via

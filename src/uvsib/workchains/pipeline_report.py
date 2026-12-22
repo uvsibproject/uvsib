@@ -100,6 +100,7 @@ from collections import defaultdict
 from uvsib.db.tables import DBComposition, DBSurface, DBSurfaceMLAdsorbate, DBSynthesizability, DBPhonon
 from uvsib.db.utils import query_by_columns, query_structure
 from uvsib.workchains.surface_uncertainty import adsorption_bulk_summary
+from uvsib.workchains.ladder import LADDER_MOST_STABLE, ladder_kind
 
 
 def _bulk_source(structure_uuid, method=None):
@@ -325,10 +326,23 @@ def _coverage_label(repeat):
     return f"1/{n} ML ({nx}x{ny})" if n != 1 else "1 ML (1x1)"
 
 
+def _rank_key(candidate):
+    """Most-stable-site ladder rows before single-site rows, then by eta: the
+    best candidate is a ladder whenever one exists. The lowest single-site
+    eta (best of many sites, each with all intermediates on the same start
+    site) is biased low and is shown only as a secondary value."""
+    return (candidate["ladder"] != LADDER_MOST_STABLE, candidate["eta"])
+
+
+def _best_single_site(candidates):
+    """Lowest-eta single-site candidate of an eta-sorted list, or None."""
+    return next((c for c in candidates if c["ladder"] != LADDER_MOST_STABLE), None)
+
+
 def reaction_results(chemical_formula, reaction, reaction_path):
     """DBSurfaceMLAdsorbate rows for one (composition, reaction, reaction_path),
-    grouped by bulk structure_uuid and ranked within each bulk by ascending eta
-    (kinetically/thermodynamically best candidate first)."""
+    grouped by bulk structure_uuid and ranked within each bulk: most-stable-site
+    ladder rows first, then single-site rows, each by ascending eta."""
     rows = query_by_columns(DBSurfaceMLAdsorbate, {
         "composition": chemical_formula,
         "reaction": reaction,
@@ -348,9 +362,17 @@ def reaction_results(chemical_formula, reaction, reaction_path):
             "repeat": _parse_repeat(row.repeat),
             "coverage": _coverage(row.repeat),
             "uncertainty": _analysed(row.attributes, "eta_std"),
+            "ladder": ladder_kind(row.attributes),
+            # ladder rows: where each intermediate sits, how many valid
+            # structures it was chosen from, how many were left out
+            "sources": (row.attributes or {}).get("sources"),
+            "n_valid": (row.attributes or {}).get("n_valid"),
+            "n_lattice_o": (row.attributes or {}).get("n_lattice_o"),
+            # single-site rows: intermediates bonded to a lattice O
+            "lattice_o": (row.attributes or {}).get("lattice_o"),
         })
     for candidates in by_uuid.values():
-        candidates.sort(key=lambda c: c["eta"])
+        candidates.sort(key=_rank_key)
     return dict(by_uuid)
 
 
@@ -494,6 +516,9 @@ def adsorbate_diagnostic_parts(diag):
                           ("n_not_converged", "not converged")):
             if summary.get(key):
                 parts.append(f"{summary[key]} {text}")
+        if summary.get("n_partial"):
+            parts.append(f"{summary['n_partial']} incomplete sites kept for the most-stable ladder "
+                         f"({summary.get('n_partial_structures', '?')} valid intermediates)")
     if summary.get("identity_check_skipped"):
         parts.append("identity check skipped for " + ", ".join(summary["identity_check_skipped"])
                      + " (bad reference geometry)")
@@ -514,7 +539,22 @@ def adsorbate_diagnostic_parts(diag):
         if diag.get("min_eta") is not None and not diag.get("n_stored"):
             text += f" (lowest {diag['min_eta']:.2f} V)"
         parts.append(text)
-    parts.append(f"{diag.get('n_stored', 0)} stored")
+    if "n_ladder" not in diag:
+        # screened before the most-stable-site ladder existed
+        parts.append(f"{diag.get('n_stored', 0)} stored")
+        return parts
+    parts.append(f"{diag.get('n_stored', 0)} single-site stored")
+    lattice = {k: v for k, v in (diag.get("n_lattice_o") or {}).items() if v}
+    if lattice:
+        parts.append("bonded to lattice O, not in the ladder: "
+                     + ", ".join(f"{k} ×{v}" for k, v in sorted(lattice.items())))
+    if diag.get("n_ladder_missing"):
+        names = ", ".join(sorted(diag.get("ladder_missing") or {}))
+        parts.append(f"{diag['n_ladder_missing']} supercell(s) without a valid {names}")
+    text = f"most-stable ladder: {diag.get('n_ladder_stored', 0)} of {diag.get('n_ladder', 0)} supercells stored"
+    if diag.get("ladder_min_eta") is not None and not diag.get("n_ladder_stored"):
+        text += f" (lowest η {diag['ladder_min_eta']:.2f} V)"
+    parts.append(text)
     return parts
 
 
@@ -536,7 +576,8 @@ def no_candidate_reasons(summaries):
     if failed:
         reasons.append(f"{_n(len(failed), 'adsorbate job')} failed")
     totals, rejected, missing = defaultdict(int), defaultdict(int), defaultdict(int)
-    min_eta, limit = None, None
+    ladder_missing = defaultdict(int)
+    min_eta, limit, ladder_min = None, None, None
     for d in screened:
         for key, value in (d.get("summary") or {}).items():
             if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -546,6 +587,10 @@ def no_candidate_reasons(summaries):
         for name, n in (d.get("missing_intermediates") or {}).items():
             missing[name] += n
         totals["n_eta_above"] += d.get("n_eta_above") or 0
+        for name, n in (d.get("ladder_missing") or {}).items():
+            ladder_missing[name] += n
+        if d.get("ladder_min_eta") is not None and (ladder_min is None or d["ladder_min_eta"] < ladder_min):
+            ladder_min = d["ladder_min_eta"]
         if d.get("min_eta") is not None and (min_eta is None or d["min_eta"] < min_eta):
             min_eta = d["min_eta"]
         limit = d.get("eta_limit", limit)
@@ -553,14 +598,14 @@ def no_candidate_reasons(summaries):
         reasons.append(f"{_n(totals['n_sites'], 'adsorption site')} tried, "
                        f"{_n(totals['n_relaxed'], 'complete set')} relaxed")
     for key, word, text in (("n_placement_failed", "site", "where an adsorbate could not be placed without overlap"),
-                            ("n_relax_error", "set", "with a relaxation error"),
-                            ("n_not_converged", "set", "that did not converge")):
+                            ("n_relax_error", "structure", "with a relaxation error"),
+                            ("n_not_converged", "structure", "that did not converge")):
         if totals[key]:
             reasons.append(f"{_n(totals[key], word)} {text}")
     if rejected:
         detail = ", ".join(f"{ads} {reason} ×{n}" for (ads, reason), n
                            in sorted(rejected.items(), key=lambda kv: -kv[1]))
-        reasons.append(f"{_n(sum(rejected.values()), 'set')} rejected by the sanity checks ({detail})")
+        reasons.append(f"{_n(sum(rejected.values()), 'structure')} rejected by the sanity checks ({detail})")
     if missing:
         reasons.append(f"{_n(sum(missing.values()), 'set')} missing a pathway intermediate "
                        f"({', '.join(sorted(missing))})")
@@ -568,6 +613,12 @@ def no_candidate_reasons(summaries):
         bit = f" (lowest η {min_eta:.2f} V)" if min_eta is not None else ""
         lim = f"{limit:g} V" if limit is not None else "the limit"
         reasons.append(f"{_n(totals['n_eta_above'], 'candidate')} with η above {lim}{bit}")
+    if ladder_missing:
+        reasons.append(f"most-stable ladder: {_n(sum(ladder_missing.values()), 'supercell')} without a valid "
+                       f"{', '.join(sorted(ladder_missing))}")
+    if ladder_min is not None:
+        lim = f"{limit:g} V" if limit is not None else "the limit"
+        reasons.append(f"lowest most-stable-ladder η {ladder_min:.2f} V (limit {lim})")
     return reasons
 
 
@@ -666,12 +717,14 @@ def summarize(chemical_formula, reaction, reaction_path):
             surf_candidates = candidates_by_surface.get(surf["surface_id"], [])
             surf["reaction_candidates"] = surf_candidates
             surf["best_candidate"] = surf_candidates[0] if surf_candidates else None
+            surf["best_single_site"] = _best_single_site(surf_candidates)
             runs = surf.pop("adsorbate_runs", None) or {}
             surf["adsorbate_diagnostics"] = (runs.get(reaction) or {}).get(reaction_path)
 
         # per-bulk adsorption agreement, derived from the per-row results (the
         # adsorption analysis stores nothing composition-wide)
-        analysed = {str(c["row_id"]): c["uncertainty"] for c in candidates if c.get("uncertainty")}
+        analysed = {str(c["row_id"]): dict(c["uncertainty"], ladder=c["ladder"])
+                    for c in candidates if c.get("uncertainty")}
         adsorption_meta = next(iter(analysed.values()), {}).get("meta") if analysed else None
         adsorption_bulk = (adsorption_bulk_summary(analysed, adsorption_meta["primary"]).get(uid)
                            if adsorption_meta else None)
@@ -685,6 +738,7 @@ def summarize(chemical_formula, reaction, reaction_path):
             "reaction_candidates": candidates,
             "n_reaction_candidates": len(candidates),
             "best_candidate": candidates[0] if candidates else None,
+            "best_single_site": _best_single_site(candidates),
             "electronic": electronic_by_uuid.get(uid),
             "synthesizability": synthesizability_by_uuid.get(uid, []),
             "phonon": phonon_by_uuid.get(uid, []),
@@ -1078,9 +1132,11 @@ def plot_surface_fed(surface, reaction, reaction_path, ax=None):
             primary = (unc.get("meta") or {}).get("primary")
             committee = {m: v for m, v in unc["dG_cumulative"].items() if m != primary}
             eta_bit = f"{best['eta']:.2f} ± {unc['eta_std']:.2f} V"
+        site_bit = ("most stable sites" if best.get("ladder") == LADDER_MOST_STABLE
+                    else f"site={best['site_type']}")
         plot_free_energy_diagram(
             best["dG_cumulative"], labels=labels,
-            title=f"{miller}  site={best['site_type']}, eta={eta_bit}{coverage_bit}",
+            title=f"{miller}  {site_bit}, eta={eta_bit}{coverage_bit}",
             ax=ax, committee=committee,
         )
 
@@ -2200,21 +2256,65 @@ def _gamma_cell(surf, meta, esc):
             f'{unc["gamma_std"]:.4f}</span>')
 
 
-def _eta_cell(best, esc):
+def _ladder_sites(candidate):
+    """``"*O hollow · *OH ontop · *OOH ontop"`` for a most-stable-site ladder
+    candidate (site of each intermediate), ``None`` otherwise."""
+    if not candidate or candidate.get("ladder") != LADDER_MOST_STABLE:
+        return None
+    sources = candidate.get("sources") or {}
+    return " · ".join(f'{name} {src.get("site_type", "?")}' for name, src in sources.items()) or None
+
+
+def _ladder_detail(candidate, esc):
+    """Small lines under a ladder eta: the site of each intermediate, the
+    number of valid structures it was chosen from, and those left out
+    because their O is bonded to a lattice O."""
+    sites = _ladder_sites(candidate)
+    if not sites:
+        return ""
+    n_valid = candidate.get("n_valid") or {}
+    n_lat = {k: v for k, v in (candidate.get("n_lattice_o") or {}).items() if v}
+    title = ("most stable configuration of each intermediate on this surface and supercell; "
+             "valid structures per intermediate: "
+             + ", ".join(f"{k} {v}" for k, v in n_valid.items()))
+    out = (f'<div class="text-xs text-slate-500 mt-1" title="{esc(title)}">'
+           f'most stable sites: {esc(sites)}</div>')
+    if n_lat:
+        out += ('<div class="text-xs text-slate-500" title="adsorbate O bonded to a lattice O '
+                '(peroxo species), not used">'
+                + esc("lattice-O bonded, left out: " + ", ".join(f"{k} ×{v}" for k, v in n_lat.items()))
+                + "</div>")
+    return out
+
+
+def _single_site_note(best, single, esc):
+    """The lowest single-site eta under a ladder eta, labelled as biased."""
+    if not single or not best or best.get("ladder") != LADDER_MOST_STABLE:
+        return ""
+    title = ("lowest eta over the single-site candidates (all intermediates started on the same site); "
+             "the minimum over many sites is biased low and is not comparable with literature values")
+    return (f'<div class="text-xs text-slate-400 mt-1" title="{esc(title)}">'
+            f'best single site: {single["eta"]:.3f} V ({esc(single["site_type"])})</div>')
+
+
+def _eta_cell(best, esc, single=None):
     """Best-eta cell: primary eta, &plusmn; std over all MLIPs, and the three
-    separate checks (sigma_eta tolerance, potential-determining step, geometry)."""
+    separate checks (sigma_eta tolerance, potential-determining step, geometry).
+    For a most-stable-site ladder also the site of each intermediate and,
+    if given, the lowest single-site eta ``single`` as a secondary value."""
     if not best:
         return "&mdash;"
+    extra = _ladder_detail(best, esc) + _single_site_note(best, single, esc)
     unc = best.get("uncertainty")
     if not unc:
-        return f'{best["eta"]:.3f} V'
+        return f'{best["eta"]:.3f} V' + extra
     meta = unc.get("meta") or {}
     methods = _committee_methods(unc, meta) if meta else list(unc["eta"])
     per_model = " · ".join(f'{m} {unc["eta"][m]:.3f}' for m in methods)
     chips = _energetic_chips(unc, esc, methods) + [_geometry_chip(unc, esc, "adsorption")]
     return (f'<span class="whitespace-nowrap" title="{esc(per_model + " (V)")}">{best["eta"]:.3f} &plusmn; '
             f'{unc["eta_std"]:.3f} V</span>'
-            f'<div class="flex flex-wrap gap-1 mt-1">{"".join(c for c in chips if c)}</div>')
+            f'<div class="flex flex-wrap gap-1 mt-1">{"".join(c for c in chips if c)}</div>' + extra)
 
 
 def _surface_name(summary, surface_id):
@@ -2231,7 +2331,8 @@ def _candidate_name(summary, row_id):
     for c in summary["reaction_candidates"]:
         if str(c["row_id"]) == str(row_id):
             miller = tuple(c["miller_index"]) if c["miller_index"] else "?"
-            bits = [f"#{row_id}", f"surface {c['surface_id']} {miller}", c["site_type"]]
+            site = ("most stable sites" if c.get("ladder") == LADDER_MOST_STABLE else c["site_type"])
+            bits = [f"#{row_id}", f"surface {c['surface_id']} {miller}", site]
             if c.get("coverage") is not None:
                 bits.append(f"{c['coverage']:g} ML")
             return " · ".join(bits)
@@ -2755,7 +2856,7 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
         for surf in s["surfaces"]:
             miller = str(tuple(surf["miller_index"])) if surf["miller_index"] else "?"
             best = surf["best_candidate"]
-            eta_cell = _eta_cell(best, esc)
+            eta_cell = _eta_cell(best, esc, surf.get("best_single_site"))
             # surf["n_atoms"]/["area"] are the base (1x1) slab DBSurface
             # stored; the best candidate on this surface may have been
             # computed on a repeated supercell (different candidates on the
@@ -2911,8 +3012,16 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                 </div>
                 <div>
                   <dt class="font-semibold text-slate-900">Best &eta;</dt>
-                  <dd>Overpotential of the {esc(surf_primary)}-selected best (lowest-&eta;) candidate for this
-                    surface{eta_spread_bit}.</dd>
+                  <dd>Overpotential of the {esc(surf_primary)}-selected best candidate for this
+                    surface{eta_spread_bit}. It is built from the <em>most stable sites</em>: for each
+                    supercell, every intermediate takes its lowest-energy valid configuration on the surface
+                    (the standard CHE analysis), and the supercell with the lowest &eta; is shown, with the site
+                    of each intermediate. Intermediates whose O is bonded to a lattice O of an oxide
+                    (O&ndash;O &lt; 1.65 &Aring;, a peroxo species) are left out. <em>Best single site</em>, in
+                    grey, is the lowest &eta; over sites that hold every intermediate on the same starting
+                    site; as the minimum over many sites it is biased low and is not comparable with
+                    literature values. Surfaces screened before the most-stable-site ladder existed show the
+                    single-site value only.</dd>
                 </div>
                 <div>
                   <dt class="font-semibold text-slate-900">Repeat (n<sub>x</sub>, n<sub>y</sub>)</dt>
@@ -2925,7 +3034,10 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     could not be placed, relaxations that failed or did not converge, adsorption sets rejected
                     by the sanity checks (with adsorbate and reason), sets missing a pathway intermediate,
                     candidates above the &eta; limit, and the number of candidates stored. A rejected or failed
-                    intermediate drops the whole adsorption site. <em>not screened</em>: the surface was not
+                    intermediate leaves its site incomplete: the site gives no single-site candidate, but its
+                    other valid intermediates still enter the most-stable ladder. The last lines give the
+                    intermediates left out because they are bonded to a lattice O and the number of
+                    most-stable ladders (one per supercell) stored. <em>not screened</em>: the surface was not
                     among the lowest-energy surfaces of its bulk that are screened.</dd>
                 </div>
             </dl>

@@ -291,6 +291,7 @@ def committee_adsorption(candidates, primary, calc_fn, pathway, force_constant,
         per_candidate[cand["row_id"]] = {
             "bulk_uuid": cand["bulk_uuid"],
             "surface_id": cand["surface_id"],
+            "ladder": cand.get("ladder") or "single_site",
             "eta": {m: results[m]["eta"] for m in methods},
             "dG_steps": {m: results[m]["dG_steps"] for m in methods},
             "dG_cumulative": {m: results[m]["dG_cumulative"] for m in methods},
@@ -330,6 +331,11 @@ def adsorption_bulk_summary(per_candidate, primary):
     for row_id, res in per_candidate.items():
         by_bulk.setdefault(res["bulk_uuid"], {})[row_id] = res
     for bulk_uuid, cands in by_bulk.items():
+        # the best candidate is a most-stable-site ladder whenever the bulk
+        # has one (see pipeline_report._rank_key); compare those only
+        ladders = {rid: r for rid, r in cands.items() if r.get("ladder") == "most_stable"}
+        if ladders:
+            cands = ladders
         models = set.intersection(*(set(r["eta"]) for r in cands.values()))
         methods = [primary] + sorted(m for m in models if m != primary)
         rankings = {m: _ranking({rid: r["eta"][m] for rid, r in cands.items()}) for m in methods}
