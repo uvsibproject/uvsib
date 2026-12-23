@@ -61,9 +61,10 @@ class AKMCWorkChain(WorkChain):
             },
         )
         # most-stable-site ladder rows when the composition has any (their
-        # eta is the reported one), else the single-site rows as before
+        # eta is the reported one), else the single-site rows without an
+        # intermediate bonded to a lattice O (the species the ladder rejects)
         ladder_rows = [row for row in rows if ladder_kind(row.attributes) == LADDER_MOST_STABLE]
-        rows = ladder_rows or rows
+        rows = ladder_rows or [row for row in rows if not (row.attributes or {}).get("lattice_o")]
         # rows on slabs with unequal sides only if no other slab has any
         # (workchains/slab_symmetry.py)
         flags = {}

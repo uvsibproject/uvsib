@@ -287,6 +287,22 @@ AKMC prefer ladder rows: the best candidate is the lowest-eta ladder whenever
 one exists. The report shows the lowest single-site eta as a secondary value.
 Old results gain ladder rows only when the adsorbates stage is run again.
 
+A surface screened with the ladder (its diagnostics have `n_ladder`) but with
+no stored ladder reports no eta, not its best single site:
+
+- all ladders above the eta threshold: the report shows "> 2 V" and the
+  lowest ladder eta (`ladder_min_eta`);
+- no ladder could be built: the report shows "no ladder" and the missing
+  species (`ladder_missing`) and lattice-O counts (`n_lattice_o`).
+
+A complete single site on such a surface always contains an intermediate the
+ladder rejected: if all of its intermediates were valid, they would form a
+ladder of the same repeat. It is shown only as the grey secondary value
+(`pipeline_report.ladder_status`). Surfaces screened before the ladder existed
+keep the single-site value, marked as such. AKMC, for a composition without
+any ladder row, starts only from single-site rows without
+`attributes["lattice_o"]`.
+
 The eta-threshold filter is active: candidates with `eta > eta_threshold`
 (currently `2.0` for every reaction) are skipped before storage. Only
 candidates within the threshold increment `self.ctx.candidates` and get

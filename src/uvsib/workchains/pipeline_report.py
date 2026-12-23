@@ -349,6 +349,33 @@ def _best_single_site(candidates):
     return next((c for c in candidates if c["ladder"] != LADDER_MOST_STABLE), None)
 
 
+def ladder_status(diag, candidates):
+    """What a surface reports, from its stored candidates and the adsorbate
+    diagnostics:
+
+    ``ladder``       a most-stable ladder is stored: it is the reported value;
+    ``above_limit``  ladders were built but all have eta above the storage
+                     limit (``eta`` = the lowest, from the diagnostics);
+    ``none``         no ladder could be built: an intermediate has no valid
+                     structure, usually because every one is bonded to a
+                     lattice O (``missing``, ``n_lattice_o``);
+    ``legacy``       screened before the ladder existed (diagnostics without
+                     ``n_ladder``, or none): the best single site is reported.
+
+    For ``above_limit`` and ``none`` the surface reports no eta. A complete
+    single site there always contains an intermediate the ladder rejected (if
+    all three of its intermediates were valid, they would form a ladder), so
+    it is shown only as a secondary value."""
+    if any(c["ladder"] == LADDER_MOST_STABLE for c in candidates):
+        return {"kind": "ladder"}
+    if diag and diag.get("job") == "ok" and "n_ladder" in diag and not diag.get("n_ladder_stored"):
+        if diag.get("ladder_min_eta") is not None:
+            return {"kind": "above_limit", "eta": diag["ladder_min_eta"], "limit": diag.get("eta_limit")}
+        return {"kind": "none", "missing": diag.get("ladder_missing") or {},
+                "n_lattice_o": {k: v for k, v in (diag.get("n_lattice_o") or {}).items() if v}}
+    return {"kind": "legacy"}
+
+
 def reaction_results(chemical_formula, reaction, reaction_path):
     """DBSurfaceMLAdsorbate rows for one (composition, reaction, reaction_path),
     grouped by bulk structure_uuid and ranked within each bulk: most-stable-site
@@ -735,15 +762,26 @@ def summarize(chemical_formula, reaction, reaction_path):
             # reaction_results(), and grouping preserves that order.
             surf_candidates = candidates_by_surface.get(surf["surface_id"], [])
             surf["reaction_candidates"] = surf_candidates
-            surf["best_candidate"] = surf_candidates[0] if surf_candidates else None
-            surf["best_single_site"] = _best_single_site(surf_candidates)
             runs = surf.pop("adsorbate_runs", None) or {}
             surf["adsorbate_diagnostics"] = (runs.get(reaction) or {}).get(reaction_path)
+            # the reported value: the ladder; a single site only for surfaces
+            # screened before the ladder existed (see ladder_status)
+            surf["ladder_status"] = ladder_status(surf["adsorbate_diagnostics"], surf_candidates)
+            kind = surf["ladder_status"]["kind"]
+            surf["best_candidate"] = (surf_candidates[0] if surf_candidates and kind in ("ladder", "legacy")
+                                      else None)
+            surf["best_single_site"] = _best_single_site(surf_candidates)
 
         # bulk-wide best: candidates on slabs with unequal sides only when the
         # bulk has no candidate on a symmetric slab
         asym = {surf["surface_id"] for surf in surfaces if surf.get("symmetric") is False}
-        ranked = [c for c in candidates if c["surface_id"] not in asym] or candidates
+        # ... and only the candidates a surface reports: its ladder rows, or
+        # its single sites if it was screened before the ladder existed
+        status = {surf["surface_id"]: surf["ladder_status"]["kind"] for surf in surfaces}
+        reportable = [c for c in candidates
+                      if c["ladder"] == LADDER_MOST_STABLE or status.get(c["surface_id"], "legacy") == "legacy"]
+        ranked = [c for c in reportable if c["surface_id"] not in asym] or reportable
+        secondary = [c for c in candidates if c["surface_id"] not in asym] or candidates
 
         # per-bulk adsorption agreement, derived from the per-row results (the
         # adsorption analysis stores nothing composition-wide)
@@ -762,7 +800,7 @@ def summarize(chemical_formula, reaction, reaction_path):
             "reaction_candidates": candidates,
             "n_reaction_candidates": len(candidates),
             "best_candidate": ranked[0] if ranked else None,
-            "best_single_site": _best_single_site(ranked),
+            "best_single_site": _best_single_site(secondary),
             "electronic": electronic_by_uuid.get(uid),
             "synthesizability": synthesizability_by_uuid.get(uid, []),
             "phonon": phonon_by_uuid.get(uid, []),
@@ -1171,6 +1209,19 @@ def plot_surface_paths(surface, reaction, reaction_path, axes=None):
         fig, axes = plt.subplots(1, 2, figsize=(11, 3.9), sharey=True)
     ax_left, ax_right = axes
     best = surface.get("best_candidate")
+    if best is None and surface.get("reaction_candidates"):
+        # no reported value (ladder above the limit, or none): the reason on
+        # the left, the single sites on the right
+        candidates = surface["reaction_candidates"]
+        labels = step_labels(reaction, reaction_path) or [str(i) for i in range(len(candidates[0]["dG_cumulative"]))]
+        ax_left.text(0.5, 0.5, _status_text(surface.get("ladder_status") or {}) or "no reported candidate",
+                     ha="center", va="center", wrap=True, color="gray", transform=ax_left.transAxes)
+        ax_left.set_xticks([]); ax_left.set_yticks([])
+        _plot_single_sites(ax_right, candidates, labels, "")
+        if own_fig:
+            fig.tight_layout()
+            return fig, axes
+        return axes
     if best is None:
         for ax in axes:
             ax.text(0.5, 0.5, "no reaction-path candidates", ha="center", va="center")
@@ -1212,7 +1263,17 @@ def plot_surface_paths(surface, reaction, reaction_path, axes=None):
     _path_axes(ax_left, labels, title)
     ax_left.legend(fontsize=7.5, loc="best")
 
-    # right: the lowest-eta single-site candidate of each site type
+    _plot_single_sites(ax_right, candidates, labels, model_bit)
+
+    if own_fig:
+        fig.tight_layout()
+        return fig, axes
+    return axes
+
+
+def _plot_single_sites(ax_right, candidates, labels, model_bit):
+    """Right panel of plot_surface_paths: the lowest-eta single-site
+    candidate of each site type."""
     single = [c for c in candidates if c.get("ladder") != LADDER_MOST_STABLE]
     site_types = sorted({c.get("site_type") for c in single},
                         key=lambda t: (list(_SITE_COLORS).index(t) if t in _SITE_COLORS else 99, str(t)))
@@ -1230,11 +1291,6 @@ def plot_surface_paths(surface, reaction, reaction_path, axes=None):
         ax_right.text(0.5, 0.5, "no single-site candidates", ha="center", va="center",
                       transform=ax_right.transAxes, color="gray")
 
-    if own_fig:
-        fig.tight_layout()
-        return fig, axes
-    return axes
-
 
 def plot_bulk_detail(summary, reaction, reaction_path):
     """Per-bulk figure: the two-panel ``plot_surface_paths`` figure of every
@@ -1244,7 +1300,7 @@ def plot_bulk_detail(summary, reaction, reaction_path):
     writes to disk."""
     plt = _require_matplotlib()
 
-    fed_surfaces = [s for s in summary["surfaces"] if s["best_candidate"]]
+    fed_surfaces = [s for s in summary["surfaces"] if s["reaction_candidates"]]
     ehull_bit = f"E_hull = {summary['bulk']['ehull']:.3f} eV/atom" if summary["bulk"] else "E_hull unknown"
     suptitle = f"{summary['structure_uuid'][:8]}  ({ehull_bit})"
     if not fed_surfaces:
@@ -2361,13 +2417,44 @@ def _ladder_detail(candidate, esc):
 
 
 def _single_site_note(best, single, esc):
-    """The lowest single-site eta under a ladder eta, labelled as biased."""
-    if not single or not best or best.get("ladder") != LADDER_MOST_STABLE:
+    """The lowest single-site eta under a ladder eta (or under a surface
+    without one), labelled as biased."""
+    if not single or (best and best.get("ladder") != LADDER_MOST_STABLE):
         return ""
     title = ("lowest eta over the single-site candidates (all intermediates started on the same site); "
              "the minimum over many sites is biased low and is not comparable with literature values")
+    flagged = sorted(single.get("lattice_o") or {})
+    if flagged:
+        title += "; this one has " + ", ".join(flagged) + " bonded to a lattice O"
     return (f'<div class="text-xs text-slate-400 mt-1" title="{esc(title)}">'
-            f'best single site: {single["eta"]:.3f} V ({esc(single["site_type"])})</div>')
+            f'best single site: {single["eta"]:.3f} V ({esc(single["site_type"])})'
+            + (f', {esc(", ".join(flagged))} on lattice O' if flagged else "") + '</div>')
+
+
+def _status_text(status):
+    """One line for a surface without a reported eta (ladder_status)."""
+    if status.get("kind") == "above_limit":
+        limit = status.get("limit")
+        return (f"most-stable ladder above the η limit"
+                + (f" of {limit:g} V" if limit is not None else "") + f": {status['eta']:.2f} V")
+    if status.get("kind") == "none":
+        bits = []
+        if status.get("missing"):
+            bits.append("no valid " + ", ".join(sorted(status["missing"])))
+        if status.get("n_lattice_o"):
+            bits.append("left out, bonded to lattice O: "
+                        + ", ".join(f"{k} ×{v}" for k, v in sorted(status["n_lattice_o"].items())))
+        return "no most-stable ladder" + (f" ({'; '.join(bits)})" if bits else "")
+    return ""
+
+
+def _no_ladder_cell(status, single, esc):
+    """Best-eta cell of a surface that reports no eta (above_limit / none)."""
+    head = ("&gt; " + (f'{status["limit"]:g}' if status.get("limit") is not None else "limit") + " V"
+            if status["kind"] == "above_limit" else "no ladder")
+    return (f'<span class="whitespace-nowrap text-slate-500">{head}</span>'
+            f'<div class="text-xs text-slate-500 mt-1">{esc(_status_text(status))}</div>'
+            + _single_site_note(None, single, esc))
 
 
 def _eta_cell(best, esc, single=None):
@@ -2934,7 +3021,14 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                 miller_cell += (' <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800" '
                                 f'title="{esc(UNEQUAL_SIDES_NOTE)}">unequal sides</span>')
             best = surf["best_candidate"]
-            eta_cell = _eta_cell(best, esc, surf.get("best_single_site"))
+            status = surf.get("ladder_status") or {"kind": "legacy"}
+            if status["kind"] in ("above_limit", "none"):
+                eta_cell = _no_ladder_cell(status, surf.get("best_single_site"), esc)
+            else:
+                eta_cell = _eta_cell(best, esc, surf.get("best_single_site"))
+                if best and status["kind"] == "legacy" and best.get("ladder") != LADDER_MOST_STABLE:
+                    eta_cell += ('<div class="text-xs text-slate-400 mt-1">single site: screened before '
+                                 'the most-stable ladder existed</div>')
             # surf["n_atoms"]/["area"] are the base (1x1) slab DBSurface
             # stored; the best candidate on this surface may have been
             # computed on a repeated supercell (different candidates on the
@@ -2985,7 +3079,7 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
             unc_head = ""
         committee_note = _committee_note(s, esc)
 
-        if any(surf["best_candidate"] for surf in s["surfaces"]):
+        if any(surf["reaction_candidates"] for surf in s["surfaces"]):
             fed_block = (
                 '<p class="text-xs text-slate-500 mb-2">One figure per surface, primary model only. Left: the '
                 'reported path (thick, potential-determining step in red) and, for the most-stable sites, the '
@@ -3000,7 +3094,7 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     f'<img src="{_fig_to_data_uri(plot_surface_paths(surf, reaction, reaction_path)[0])}" '
                     f'alt="Reaction paths on surface {esc(str(surf["surface_id"]))}" '
                     'class="block w-full max-w-[1100px] mx-auto p-2" /></div>'
-                    for surf in s["surfaces"] if surf["best_candidate"]))
+                    for surf in s["surfaces"] if surf["reaction_candidates"]))
         elif s["surfaces"]:
             fed_block = ('<p class="text-sm text-slate-400 italic">'
                          "no reaction-path candidates for this bulk's surfaces</p>")
@@ -3108,8 +3202,12 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     (O&ndash;O &lt; 1.65 &Aring;, a peroxo species) are left out. <em>Best single site</em>, in
                     grey, is the lowest &eta; over sites that hold every intermediate on the same starting
                     site; as the minimum over many sites it is biased low and is not comparable with
-                    literature values. Surfaces screened before the most-stable-site ladder existed show the
-                    single-site value only.</dd>
+                    literature values. A surface whose ladders all lie above the &eta; limit shows
+                    <em>&gt; limit</em> with the lowest ladder &eta;; a surface where no ladder can be built
+                    (an intermediate has no valid structure, usually because every one is bonded to a lattice O)
+                    shows <em>no ladder</em>. Neither reports the single-site value: a complete single site there
+                    always contains an intermediate the ladder rejected, so it appears only in grey. Surfaces
+                    screened before the most-stable-site ladder existed show the single-site value.</dd>
                 </div>
                 <div>
                   <dt class="font-semibold text-slate-900">Repeat (n<sub>x</sub>, n<sub>y</sub>)</dt>
