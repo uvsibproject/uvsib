@@ -155,7 +155,7 @@ Dispatch key: `{"ORR": "<pathway_name>"}`. Cathodic counterpart of OER. Same
 Pathways implemented
 --------------------
 - ``'4e_associative'``  : O₂ → \*O₂ → \*OOH → \*O → \*OH → H₂O          (Pt, Pd, Pt₃Ni)
-- ``'4e_dissociative'`` : O₂ → 2 \*O → \*OH → H₂O                       (Pt(111) at low T)
+- ``'4e_dissociative'`` : O₂ → 2 \*O → 2 \*OH → 2 H₂O, both \*O reduced    (Pt(111) at low T)
 - ``'2e_to_h2o2'``      : O₂ → \*O₂ → \*OOH → H₂O₂(aq)                  (Au, Hg, Co–N₄, Fe–N₄)
 
 References
@@ -356,8 +356,9 @@ With one electron per step this is the familiar `max ΔG_i`. Chemical steps
 never set η, but an uphill one can stall the cycle at any potential; each
 stored row reports it under `attributes["descriptors"]["steps"]`
 (`pds`, `U_L`, `n_e`, `dG_per_e`, `chemical_steps`, `max_chemical_dG`,
-`max_chemical_step`). For pinned pathways (CO2RR, NOXRR) the `'e-'` counts
-must add up to `n_electrons`, which is checked. HER and CER count their
+`max_chemical_step`). For CO2RR, NOXRR, ORR and NRR the `'e-'` counts must add
+up to `n_electrons`, which is checked (a cycle that does not close is
+refused). HER and CER count their
 desorption step as one electron in every pathway (Heyrovsky convention), so
 η stays `|ΔG_H*|` / `|ΔG_Cl*|`.
 

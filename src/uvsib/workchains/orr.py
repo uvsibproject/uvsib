@@ -29,8 +29,10 @@ G_ORR_TOTAL = 4.92  # eV
 # 'H+': n_H (no energy; n_e == 0 marks a chemical step). Only steps with
 # n_e > 0 set the limiting potential, each as dG / n_e; chemical steps are
 # reported next to eta (utils.che_step_analysis).
-# KNOWN GAP: '4e_dissociative' turns only ONE of the two *O into water, so its
-# steps transfer 2 e-, not the 4 of n_electrons (the cycle does not close yet).
+# '4e_dissociative' reduces BOTH *O from the O2 scission, one after the other,
+# so the cycle closes: O2 + 4 (H+ + e-) -> 2 H2O, ending at -4.92 eV at 0 V like
+# '4e_associative'. Single-site bookkeeping: the second *O has the same step
+# energies as the first (no O-O interaction on the slab).
 ORR_PATHWAYS = {
     "4e_associative": {
         "equilibrium_potential": 1.23,   # V vs RHE (O2/H2O 4e- equilibrium)
@@ -50,7 +52,9 @@ ORR_PATHWAYS = {
         "steps": [
             {},
             {'*O':  +2, '*':   -2, 'O2': -1, 'e-': 0, 'H+': 0},               # O2 + 2* → 2 *O (2-site dissociation)
-            {'*OH': +1, '*O':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},             # *O + (H+ + e-) → *OH
+            {'*OH': +1, '*O':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},             # first *O + (H+ + e-) → *OH
+            {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1},  # *OH + (H+ + e-) → H2O + *
+            {'*OH': +1, '*O':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},             # second *O + (H+ + e-) → *OH
             {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1},  # *OH + (H+ + e-) → H2O + *
         ],
     },
@@ -118,4 +122,5 @@ def calculate_orr_overpotential(adsorption_energies, pathway_name):
     return che_overpotential(
         pathway["steps"], energies, _ZPE,
         pathway["equilibrium_potential"], reduction=True,
+        n_electrons=pathway["n_electrons"],   # checked against the steps, not pinned
     )

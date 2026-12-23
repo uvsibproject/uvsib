@@ -493,8 +493,10 @@
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td class="step-num">1</td><td class="eq">O₂ + 2* → 2 *O</td><td class="desc">O₂ dissociates across two adjacent sites before any hydrogenation.</td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*O + H⁺ + e⁻ → *OH</td><td class="desc">Each surface oxygen is hydrogenated to a hydroxyl (per-site).</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*OH + H⁺ + e⁻ → H₂O + *</td><td class="desc">Each hydroxyl is further reduced and desorbs as water, freeing the site.</td></tr>
+          <tr><td class="step-num">2</td><td class="eq">*O + H⁺ + e⁻ → *OH</td><td class="desc">The first surface oxygen is hydrogenated to a hydroxyl.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*OH + H⁺ + e⁻ → H₂O + *</td><td class="desc">The hydroxyl is reduced and desorbs as water, freeing the site.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*O + H⁺ + e⁻ → *OH</td><td class="desc">The second surface oxygen is hydrogenated (same single-site energies as step 2).</td></tr>
+          <tr><td class="step-num">5</td><td class="eq">*OH + H⁺ + e⁻ → H₂O + *</td><td class="desc">The second hydroxyl desorbs as water: the cycle closes after 4 e⁻.</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -946,9 +948,12 @@
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td class="step-num">1</td><td class="eq">N₂ + 2* → 2 *N</td><td class="desc">N≡N is chemically split across two sites before any hydrogenation — needs very strong *N binding.</td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*N + H⁺ + e⁻ → *NH</td><td class="desc">Each adsorbed N is hydrogenated to imide (per-site).</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*NH + H⁺ + e⁻ → *NH₂</td><td class="desc">Each imide is hydrogenated to amide.</td></tr>
-          <tr><td class="step-num">4</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(g) + *</td><td class="desc">Each amide is hydrogenated and desorbs as NH₃, freeing the site.</td></tr>
+          <tr><td class="step-num">2</td><td class="eq">*N + H⁺ + e⁻ → *NH</td><td class="desc">The first adsorbed N is hydrogenated to imide.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*NH + H⁺ + e⁻ → *NH₂</td><td class="desc">The imide is hydrogenated to amide.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(g) + *</td><td class="desc">The amide is hydrogenated and desorbs as NH₃, freeing the site.</td></tr>
+          <tr><td class="step-num">5</td><td class="eq">*N + H⁺ + e⁻ → *NH</td><td class="desc">The second adsorbed N is hydrogenated (same single-site energies as step 2).</td></tr>
+          <tr><td class="step-num">6</td><td class="eq">*NH + H⁺ + e⁻ → *NH₂</td><td class="desc">The second imide is hydrogenated to amide.</td></tr>
+          <tr><td class="step-num">7</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(g) + *</td><td class="desc">The second NH₃ desorbs: the cycle closes after 6 e⁻.</td></tr>
         </tbody>
       </table></div>
     </div>

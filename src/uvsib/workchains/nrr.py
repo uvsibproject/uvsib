@@ -26,8 +26,10 @@ _ZPE = load_zpe("nrr")
 # 'H+': n_H (no energy; n_e == 0 marks a chemical step). Only steps with
 # n_e > 0 set the limiting potential, each as dG / n_e; chemical steps are
 # reported next to eta (utils.che_step_analysis).
-# KNOWN GAP: 'dissociative' turns only ONE of the two *N into NH3, so its steps
-# transfer 3 e-, not the 6 of n_electrons (the cycle does not close yet).
+# 'dissociative' hydrogenates BOTH *N from the N2 scission, one after the
+# other, so the cycle closes: N2 + 6 (H+ + e-) -> 2 NH3. Single-site
+# bookkeeping: the second *N has the same step energies as the first (no N-N
+# interaction on the slab).
 NRR_PATHWAYS = {
     "distal": {
         "equilibrium_potential": 0.092,   # V vs RHE (N2/NH3 equilibrium at 1 M, 1 bar)
@@ -64,7 +66,10 @@ NRR_PATHWAYS = {
         "steps": [
             {},
             {'*N':   +2, '*':    -2, 'N2': -1, 'e-': 0, 'H+': 0},            # N2 + 2* → 2 *N (chemical scission)
-            {'*NH':  +1, '*N':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # *N + (H+ + e-) → *NH
+            {'*NH':  +1, '*N':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # first *N + (H+ + e-) → *NH
+            {'*NH2': +1, '*NH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # *NH + (H+ + e-) → *NH2
+            {'*':    +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(g) + *
+            {'*NH':  +1, '*N':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # second *N + (H+ + e-) → *NH
             {'*NH2': +1, '*NH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # *NH + (H+ + e-) → *NH2
             {'*':    +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(g) + *
         ],
@@ -116,4 +121,5 @@ def calculate_nrr_overpotential(adsorption_energies, pathway_name):
     return che_overpotential(
         pathway["steps"], adsorption_energies, _ZPE,
         pathway["equilibrium_potential"], reduction=True,
+        n_electrons=pathway["n_electrons"],   # checked against the steps, not pinned
     )

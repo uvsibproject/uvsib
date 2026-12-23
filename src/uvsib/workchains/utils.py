@@ -165,8 +165,8 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
         G_total = (-1 if reduction else +1) * n_electrons * U_eq      # eV
         dG_pin  = G_total - sum(dG_other_steps)
 
-    ``n_electrons`` must equal the sum of the steps' ``'e-'`` counts, which is
-    checked. ``pin_step`` chooses WHICH step is back-solved (index into the
+    ``n_electrons`` must equal the sum of the steps' ``'e-'`` counts; this is
+    checked whenever ``n_electrons`` is given, also without the pin (ORR, NRR). ``pin_step`` chooses WHICH step is back-solved (index into the
     real steps, the ``{}`` marker not counted; default -1 = the final release
     step). The closed step carries the whole reference residual of the
     pathway, so close the step that holds the species the calculation cannot
@@ -196,12 +196,16 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
         for r in real
     ]
 
-    # OER-style thermodynamic pin (see docstring). Skipped when n_electrons is
-    # None/0, i.e. the non-electrochemical nominal pathways.
-    if pin_total and n_electrons:
+    # A given n_electrons must match the steps (pinned or not): a pathway whose
+    # cycle does not close is refused rather than silently evaluated.
+    if n_electrons:
         counted = sum(step_counts(r)[0] for r in real)
         if abs(counted - n_electrons) > 1e-9:
             raise ValueError(f"steps transfer {counted} electrons, n_electrons is {n_electrons}")
+
+    # OER-style thermodynamic pin (see docstring). Skipped when n_electrons is
+    # None/0, i.e. the non-electrochemical nominal pathways.
+    if pin_total and n_electrons:
         sign = -1.0 if reduction else 1.0
         g_total = sign * n_electrons * equilibrium_potential
         closed = range(len(dg_steps))[pin_step]   # normalises -1; IndexError if out of range
