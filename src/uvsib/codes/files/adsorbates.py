@@ -19,6 +19,7 @@ from scipy.spatial.distance import pdist, squareform
 ch3oh_ref = Structure.from_file("ch3oh.vasp")
 ch4_ref = Structure.from_file("ch4.vasp")
 co2_ref = Structure.from_file("co2.vasp")
+co_ref = Structure.from_file("co.vasp")    # one CO molecule in a box (gas product / reactant)
 n2o_ref = Structure.from_file("n2o.vasp")
 nh3_ref = Structure.from_file("nh3.vasp")
 n2_ref = Structure.from_file("n2.vasp")
@@ -47,6 +48,7 @@ _GAS_REF_REGISTRY: Dict[str, Structure] = {
     "NH3": nh3_ref,
     "N2O": n2o_ref,
     "CO2": co2_ref,
+    "CO": co_ref,
     "CH4": ch4_ref,
     "CH3OH": ch3oh_ref,
     "Cl2": cl2_ref,
@@ -859,7 +861,7 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
     _reg(ReactionPathway(
         name="co2_to_co",
         description="CO2 reduction to CO via carboxyl intermediate",
-        overall_reaction="CO2 + H+ + e- → CO + H2O",
+        overall_reaction="CO2 + 2(H+ + e-) → CO + H2O",
         selectivity_metals=["Au", "Ag", "Zn"],
         steps=[
             ReactionStep(
@@ -871,7 +873,14 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
                 reactant="COOH", product="CO",
                 step_type="electrochemical", electrons=-1, protons=1,
                 released=["H2O"],
-                notes="CO desorbs on weak-binding metals (Au, Ag)",
+            ),
+            # mirrors the *CO -> CO(g) step of CO2RR_PATHWAYS["co2_to_co"];
+            # declares the CO(g) reference it needs
+            ReactionStep(
+                reactant="CO", product="CO2_ads",  # bare surface marker
+                step_type="chemical", electrons=0, protons=0,
+                released=["CO"],
+                notes="CO desorbs on weak-binding metals (Au, Ag); uphill = CO poisoning",
             ),
         ],
     ))

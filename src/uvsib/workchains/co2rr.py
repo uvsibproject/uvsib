@@ -2,13 +2,23 @@
 CO2RR (CO2 Reduction Reaction) overpotential calculator.
 Supported pathways
 ------------------
-co2_to_co     : CO2 → CO  (2e-)
+co2_to_co     : CO2 → *COOH → *CO → CO(g)  (2e-, needs '*CO' and the CO(g) reference 'CO')
 co2_to_hcooh  : CO2 → HCOOH  (2e-)
-co_to_ch4     : CO → CH4  (6e-, requires '*CO' in adsorption_energies)
-co_to_ch3oh   : CO → CH3OH  (4e-, requires '*CO' in adsorption_energies)
-co2_to_ch4    : CO2 → CH4  (8e-, full chain = co2_to_co + co_to_ch4)
-co2_to_ch3oh  : CO2 → CH3OH  (6e-, full chain = co2_to_co + co_to_ch3oh)
-co_to_c2h4    : CO → C2H4  (8e-, C-C coupling via *OCCO, requires '*CO' in adsorption_energies)
+co_to_ch4     : CO(g) → *CO → CH4  (6e-, needs '*CO' and 'CO')
+co_to_ch3oh   : CO(g) → *CO → CH3OH  (4e-, needs '*CO' and 'CO')
+co2_to_ch4    : CO2 → CH4  (8e-, CO2 → *CO of co2_to_co, then the *CO → CH4 tail of co_to_ch4)
+co2_to_ch3oh  : CO2 → CH3OH  (6e-, CO2 → *CO of co2_to_co, then the *CO → CH3OH tail of co_to_ch3oh)
+co_to_c2h4    : 2 CO(g) → 2 *CO → C2H4  (8e-, C-C coupling via *OCCO, needs '*CO' and 'CO')
+
+CO as a gas
+-----------
+CO(g) is the product of co2_to_co and the reactant of the co_to_* routes, so
+those pathways carry an explicit chemical CO desorption / adsorption step and
+need the CO(g) reference ('CO', molecular_references/co.vasp). The
+thermodynamic pin closes that chemical step: the gas-reference residual lands
+there instead of in an electrochemical step, and E(*CO) enters eta through the
+neighbouring electrochemical step. The closed step is reported (as a chemical
+step) next to eta: a strongly uphill *CO -> CO(g) marks CO poisoning.
 """
 
 from uvsib.workchains.utils import load_zpe, che_overpotential
@@ -36,6 +46,7 @@ CO2RR_PATHWAYS = {
             {},
             {'*COOH': +1, '*':   -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2 + (H+ + e-) → *COOH
             {'*CO':   +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *COOH + (H+ + e-) → *CO + H2O
+            {'*':     +1, 'CO':  +1, '*CO': -1, 'e-': 0, 'H+': 0},  # *CO → CO(g) + * (chemical desorption, closed by the pin)
         ],
     },
     "co2_to_hcooh": {
@@ -50,8 +61,10 @@ CO2RR_PATHWAYS = {
     "co_to_ch4": {
         "equilibrium_potential": 0.26,   # V vs RHE (CO/CH4)
         "n_electrons": 6,
+        "pin_step": 0,                   # close the CO adsorption step (see module docstring)
         "steps": [
             {},
+            {'*CO':   +1, '*':     -1, 'CO': -1, 'e-': 0, 'H+': 0},  # CO(g) + * → *CO (chemical adsorption, closed by the pin)
             {'*CHO':  +1, '*CO':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CO + (H+ + e-) → *CHO
             {'*CHOH': +1, '*CHO':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CHO + (H+ + e-) → *CHOH
             {'*CH':   +1, 'H2O':   +1, '*CHOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CHOH + (H+ + e-) → *CH + H2O
@@ -63,8 +76,10 @@ CO2RR_PATHWAYS = {
     "co_to_ch3oh": {
         "equilibrium_potential": 0.09,   # V vs RHE (CO/CH3OH)
         "n_electrons": 4,
+        "pin_step": 0,                   # close the CO adsorption step (see module docstring)
         "steps": [
             {},
+            {'*CO':    +1, '*':      -1, 'CO': -1, 'e-': 0, 'H+': 0},  # CO(g) + * → *CO (chemical adsorption, closed by the pin)
             {'*CHO':   +1, '*CO':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
             {'*CHOH':  +1, '*CHO':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
             {'*CH2OH': +1, '*CHOH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
@@ -109,9 +124,9 @@ CO2RR_PATHWAYS = {
         ],
     },
     # C-C coupling route, decoupled from CO2 activation exactly like co_to_ch4 /
-    # co_to_ch3oh: it starts from two *CO (CO2 -> *CO is co2_to_co), so '*CO'
-    # must be supplied by the caller.
-    #     2 *CO + 8 (H+ + e-) -> C2H4(g) + 2 H2O + 2 *
+    # co_to_ch3oh: it starts from two CO(g) adsorbing as *CO (CO2 -> *CO is
+    # co2_to_co); the pin closes that adsorption step.
+    #     2 CO(g) + 8 (H+ + e-) -> C2H4(g) + 2 H2O
     # U_eq is the CO/C2H4 couple from standard dGf (0.17 V) and the 8 e- per
     # C2H4 are what the steps deliver (0 + 3 + 5). There is deliberately no
     # CO2 -> C2H4 pathway: splicing ONE CO2 -> *CO onto a tail that consumes
@@ -124,8 +139,10 @@ CO2RR_PATHWAYS = {
     "co_to_c2h4": {
         "equilibrium_potential": 0.17,   # V vs RHE (CO/C2H4, standard dGf)
         "n_electrons": 8,
+        "pin_step": 0,                   # close the CO adsorption step (see module docstring)
         "steps": [
             {},
+            {'*CO':   +2, '*': -2, 'CO': -2, 'e-': 0, 'H+': 0},  # 2 CO(g) + 2* → 2 *CO (chemical adsorption, closed by the pin)
             {'*OCCO': +1, '*': +1, '*CO': -2, 'e-': 0, 'H+': 0}, # 2*CO → *OCCO + * (C-C coupling, frees a site)
             {'*CCHO': +1, 'H2O': +1, '*OCCO': -1, 'H2': -1.5, 'e-': 3, 'H+': 3}, # *OCCO + 3(H+ + e-) → *CCHO + H2O (lumped)
             {'*':     +1, 'C2H4': +1, 'H2O': +1, '*CCHO': -1, 'H2': -2.5, 'e-': 5, 'H+': 5}, # *CCHO + 5(H+ + e-) → C2H4(g) + H2O + * (lumped)
@@ -141,8 +158,9 @@ def calculate_co2rr_overpotential(adsorption_energies, pathway_name):
     ----------
     adsorption_energies : dict
         DFT or ML energies of surface intermediates. Required keys depend
-        on the pathway. For pathways starting from *CO ('co_to_ch4',
-        'co_to_ch3oh', 'co_to_c2h4'), '*CO' must be supplied by the caller.
+        on the pathway. 'co2_to_co' and the routes starting from CO(g)
+        ('co_to_ch4', 'co_to_ch3oh', 'co_to_c2h4') need '*CO' and the CO(g)
+        reference 'CO'.
     pathway_name : str
         One of: 'co2_to_co', 'co2_to_hcooh', 'co_to_ch4',
                 'co_to_ch3oh', 'co_to_c2h4', 'co2_to_ch4', 'co2_to_ch3oh'.
@@ -179,4 +197,5 @@ def calculate_co2rr_overpotential(adsorption_energies, pathway_name):
         pathway["steps"], adsorption_energies, _ZPE,
         pathway["equilibrium_potential"], reduction=True,
         n_electrons=pathway["n_electrons"], pin_total=True,
+        pin_step=pathway.get("pin_step", -1),
     )

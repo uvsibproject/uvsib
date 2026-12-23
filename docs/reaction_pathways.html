@@ -367,13 +367,13 @@
           <tr><td><a class="rx-link" href="#cer">CER</a></td><td class="eq">volmer_tafel</td><td><span class="type-pill anodic"><span class="dot"></span>anodic</span></td><td class="num">2</td><td class="num">1.36</td><td>2 Cl⁻ → Cl₂ + 2e⁻, via *Cl, chemical (Tafel) desorption</td></tr>
           <tr><td><a class="rx-link" href="#cer">CER</a></td><td class="eq">volmer_heyrovsky</td><td><span class="type-pill anodic"><span class="dot"></span>anodic</span></td><td class="num">2</td><td class="num">1.36</td><td>2 Cl⁻ → Cl₂ + 2e⁻, via *Cl, electrochemical desorption</td></tr>
           <tr><td><a class="rx-link" href="#cer">CER</a></td><td class="eq">krishtalik</td><td><span class="type-pill anodic"><span class="dot"></span>anodic</span></td><td class="num">2</td><td class="num">1.36</td><td>2 Cl⁻ → Cl₂ + 2e⁻, O-covered oxide route via *OCl</td></tr>
-          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_co</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">−0.11</td><td>CO₂ → CO, via *COOH</td></tr>
+          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_co</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">−0.11</td><td>CO₂ → CO(g), via *COOH and *CO desorption</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_hcooh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">−0.12</td><td>CO₂ → HCOOH, via *OCHO</td></tr>
-          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.26</td><td>*CO → CH₄, via *CHO → *CHOH → *CH → *CH₂ → *CH₃</td></tr>
-          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch3oh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">4</td><td class="num">0.09</td><td>*CO → CH₃OH, via *CHO → *CHOH → *CH₂OH</td></tr>
+          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.26</td><td>CO(g) → *CO → CH₄, via *CHO → *CHOH → *CH → *CH₂ → *CH₃</td></tr>
+          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch3oh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">4</td><td class="num">0.09</td><td>CO(g) → *CO → CH₃OH, via *CHO → *CHOH → *CH₂OH</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_ch4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.17</td><td>CO₂ → CH₄, full chain: co2_to_co spliced onto co_to_ch4</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_ch3oh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.03</td><td>CO₂ → CH₃OH, full chain: co2_to_co spliced onto co_to_ch3oh</td></tr>
-          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_c2h4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.17</td><td>2 *CO → C₂H₄, C–C coupling via *OCCO → *CCHO <span class="note-flag">qualitative</span></td></tr>
+          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_c2h4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.17</td><td>2 CO(g) → 2 *CO → C₂H₄, C–C coupling via *OCCO → *CCHO <span class="note-flag">qualitative</span></td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no_dissociative</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">1.68</td><td>NO → ½ N₂ + H₂O (per N), N–O scission, *O → *OH → H₂O, N + N association</td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no_to_nh3_noh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">5</td><td class="num">0.70</td><td>NO → NH₃, early N–O cleavage via *NOH</td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no_to_nh3_nhoh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">5</td><td class="num">0.70</td><td>NO → NH₃, late N–O cleavage via *NHOH → *NH₂OH</td></tr>
@@ -583,7 +583,7 @@
       <span class="rx-name">CO₂ Reduction Reaction</span>
       <span class="rx-file">co2rr.py</span>
     </div>
-    <p class="rx-intro">Seven pathways spanning 2–8 electrons. <em>co2_to_ch4</em> and <em>co2_to_ch3oh</em> are full chains built by splicing <em>co2_to_co</em> onto <em>co_to_ch4</em> / <em>co_to_ch3oh</em>. The three <em>co_to_*</em> pathways start directly from *CO, which the caller must supply; there is no CO₂ → C₂H₄ pathway, CO₂ → *CO is <em>co2_to_co</em>.</p>
+    <p class="rx-intro">Seven pathways spanning 2–8 electrons. <em>co2_to_ch4</em> and <em>co2_to_ch3oh</em> are full chains built by splicing <em>co2_to_co</em> onto <em>co_to_ch4</em> / <em>co_to_ch3oh</em>. The three <em>co_to_*</em> pathways start from CO(g), which first adsorbs as *CO; there is no CO₂ → C₂H₄ pathway, CO₂ → *CO is <em>co2_to_co</em>.</p>
 
     <div class="pathway">
       <div class="pathway-head">
@@ -596,6 +596,7 @@
         <tbody>
           <tr><td class="step-num">1</td><td class="eq">CO₂ + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated by the first proton–electron transfer, forming carboxyl.</td></tr>
           <tr><td class="step-num">2</td><td class="eq">*COOH + H⁺ + e⁻ → *CO + H₂O</td><td class="desc">Carboxyl loses a water and leaves adsorbed CO on the surface.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*CO → CO(g) + *</td><td class="desc">CO desorbs (chemical step, closed by the pin). Strongly uphill on strong CO binders: CO poisoning.</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -620,17 +621,18 @@
         <span class="pathway-name">co_to_ch4</span>
         <span class="meta-chip"><b>6 e⁻</b></span>
         <span class="meta-chip">U<sub>eq</sub> <b>0.26 V</b></span>
-        <span class="meta-chip">starts from <b>*CO</b></span>
+        <span class="meta-chip">starts from <b>CO(g)</b></span>
       </div>
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">Adsorbed CO is hydrogenated at carbon to formyl.</td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is further hydrogenated to hydroxymethylidyne.</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH + H₂O</td><td class="desc">Loss of the hydroxyl as water leaves adsorbed methylidyne.</td></tr>
-          <tr><td class="step-num">4</td><td class="eq">*CH + H⁺ + e⁻ → *CH₂</td><td class="desc">Methylidyne is hydrogenated to methylene.</td></tr>
-          <tr><td class="step-num">5</td><td class="eq">*CH₂ + H⁺ + e⁻ → *CH₃</td><td class="desc">Methylene is hydrogenated to methyl.</td></tr>
-          <tr><td class="step-num">6</td><td class="eq">*CH₃ + H⁺ + e⁻ → CH₄(g) + *</td><td class="desc">Methyl is hydrogenated and desorbs as methane, freeing the site.</td></tr>
+          <tr><td class="step-num">1</td><td class="eq">CO(g) + * → *CO</td><td class="desc">CO from the gas phase adsorbs (chemical step, closed by the pin).</td></tr>
+          <tr><td class="step-num">2</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">Adsorbed CO is hydrogenated at carbon to formyl.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is further hydrogenated to hydroxymethylidyne.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH + H₂O</td><td class="desc">Loss of the hydroxyl as water leaves adsorbed methylidyne.</td></tr>
+          <tr><td class="step-num">5</td><td class="eq">*CH + H⁺ + e⁻ → *CH₂</td><td class="desc">Methylidyne is hydrogenated to methylene.</td></tr>
+          <tr><td class="step-num">6</td><td class="eq">*CH₂ + H⁺ + e⁻ → *CH₃</td><td class="desc">Methylene is hydrogenated to methyl.</td></tr>
+          <tr><td class="step-num">7</td><td class="eq">*CH₃ + H⁺ + e⁻ → CH₄(g) + *</td><td class="desc">Methyl is hydrogenated and desorbs as methane, freeing the site.</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -640,15 +642,16 @@
         <span class="pathway-name">co_to_ch3oh</span>
         <span class="meta-chip"><b>4 e⁻</b></span>
         <span class="meta-chip">U<sub>eq</sub> <b>0.09 V</b></span>
-        <span class="meta-chip">starts from <b>*CO</b></span>
+        <span class="meta-chip">starts from <b>CO(g)</b></span>
       </div>
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">Adsorbed CO is hydrogenated at carbon to formyl.</td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is further hydrogenated to hydroxymethylidyne.</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH₂OH</td><td class="desc">Hydroxymethylidyne is hydrogenated at carbon, retaining the hydroxyl.</td></tr>
-          <tr><td class="step-num">4</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(g) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site.</td></tr>
+          <tr><td class="step-num">1</td><td class="eq">CO(g) + * → *CO</td><td class="desc">CO from the gas phase adsorbs (chemical step, closed by the pin).</td></tr>
+          <tr><td class="step-num">2</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">Adsorbed CO is hydrogenated at carbon to formyl.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is further hydrogenated to hydroxymethylidyne.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH₂OH</td><td class="desc">Hydroxymethylidyne is hydrogenated at carbon, retaining the hydroxyl.</td></tr>
+          <tr><td class="step-num">5</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(g) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site.</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -704,9 +707,10 @@
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">2 *CO → *OCCO + *</td><td class="desc">C–C coupling: two adsorbed CO combine, freeing one site.</td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*OCCO + 3(H⁺+e⁻) → *CCHO + H₂O</td><td class="desc">Three lumped proton–electron transfers strip one oxygen as water.</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*CCHO + 5(H⁺+e⁻) → C₂H₄(g) + H₂O + *</td><td class="desc">Five lumped proton–electron transfers release ethylene and a second water.</td></tr>
+          <tr><td class="step-num">1</td><td class="eq">2 CO(g) + 2* → 2 *CO</td><td class="desc">CO from the gas phase adsorbs (chemical step, closed by the pin).</td></tr>
+          <tr><td class="step-num">2</td><td class="eq">2 *CO → *OCCO + *</td><td class="desc">C–C coupling: two adsorbed CO combine, freeing one site.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*OCCO + 3(H⁺+e⁻) → *CCHO + H₂O</td><td class="desc">Three lumped proton–electron transfers strip one oxygen as water.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*CCHO + 5(H⁺+e⁻) → C₂H₄(g) + H₂O + *</td><td class="desc">Five lumped proton–electron transfers release ethylene and a second water.</td></tr>
         </tbody>
       </table></div>
       <p class="pathway-footnote">Starts from two *CO, like the other <em>co_to_*</em> pathways: 2 *CO + 8(H⁺+e⁻) → C₂H₄ + 2 H₂O, scored against the CO/C₂H₄ couple. Coarse route: the *OCCO → *CCHO → C₂H₄ tail collapses the eight proton–electron transfers into two multi-electron steps, so the resulting overpotential is qualitative, not per-electron resolved.</p>

@@ -53,13 +53,21 @@ Dispatch key: `{"CO2RR": "<pathway_name>"}`.
 
 Pathways implemented
 --------------------
-- ``'co2_to_co'``    : CO₂ → \*COOH → \*CO → CO(g)                    (Au, Ag, Zn)
+- ``'co2_to_co'``    : CO₂ → \*COOH → \*CO → CO(g), CO desorption explicit  (Au, Ag, Zn)
 - ``'co2_to_hcooh'`` : CO₂ → \*OCHO → HCOOH(aq)                       (formate; Pd, In, Sn)
-- ``'co_to_ch4'``    : \*CO → \*CHO → \*CHOH → \*CH → \*CH₂ → \*CH₃ → CH₄(g)  (Cu)
-- ``'co_to_ch3oh'``  : \*CO → \*CHO → \*CHOH → \*CH₂OH → CH₃OH(g)              (Cu, Mo)
+- ``'co_to_ch4'``    : CO(g) → \*CO → \*CHO → \*CHOH → \*CH → \*CH₂ → \*CH₃ → CH₄(g)  (Cu)
+- ``'co_to_ch3oh'``  : CO(g) → \*CO → \*CHO → \*CHOH → \*CH₂OH → CH₃OH(g)              (Cu, Mo)
 - ``'co2_to_ch4'``   : full CO₂ → CH₄ chain on Cu
 - ``'co2_to_ch3oh'`` : full CO₂ → CH₃OH chain on Cu/Mo
-- ``'co_to_c2h4'``   : 2 \*CO → \*OCCO → \*CCHO → C₂H₄(g)              (Cu, C–C coupling)
+- ``'co_to_c2h4'``   : 2 CO(g) → 2 \*CO → \*OCCO → \*CCHO → C₂H₄(g)              (Cu, C–C coupling)
+
+CO(g) is a gas species of its own (`molecular_references/co.vasp`): the
+product of `co2_to_co` and the reactant of the `co_to_*` routes. Those
+pathways carry an explicit chemical \*CO desorption / adsorption step, and the
+thermodynamic pin closes it, so the gas-reference residual stays out of η
+while E(\*CO) sets the neighbouring electrochemical step. The closed step is
+reported as a chemical step; a strongly uphill \*CO → CO(g) marks CO
+poisoning.
 
 References
 ----------
