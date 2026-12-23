@@ -85,14 +85,20 @@ def merge_row_attributes(table_class, row_id, new_attributes):
     return True
 
 
-def add_slab(existing_uuid, comp, slab_dict, head=None, formation_energy=None):
+def add_slab(existing_uuid, comp, slab_dict, head=None, formation_energy=None,
+             attributes=None):
+    """Store one relaxed slab. ``attributes`` (e.g. ``{"symmetric": True}``)
+    is merged with the model head."""
+    attrs = dict(attributes or {})
+    if head:
+        attrs["model_head"] = head
     with get_session() as session:
         slab = DBSurface(
             structure_uuid=existing_uuid,
             composition=comp,
             slab=slab_dict,
             formation_energy=formation_energy,
-            attributes={"model_head": head} if head else None,
+            attributes=attrs or None,
         )
 
         session.add(slab)

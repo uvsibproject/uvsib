@@ -17,6 +17,7 @@ from uvsib.workchains.nrr import calculate_nrr_overpotential
 from uvsib.workchains.orr import calculate_orr_overpotential
 from uvsib.workchains.ladder import (LADDER_MOST_STABLE, LADDER_SINGLE_SITE, LATTICE_O_CUTOFF,
                                      lattice_oxygen_flags, most_stable_sets)
+from uvsib.workchains.slab_symmetry import surface_symmetric, prefer_symmetric
 from uvsib.workflows import settings
 
 MAX_NUM_ADS = settings.MAX_NUM_ADS
@@ -120,12 +121,21 @@ class AdsorbatesWorkChain(WorkChain):
             by_uuid.setdefault(str(structure_uuid), []).append((sfe, slab_row, surface_id))
 
         self.ctx.not_screened = []
+        self.ctx.unequal_sides = []
         for uid, rows in by_uuid.items():
             rows.sort(key=lambda x: x[0])
-            considered = rows[:MAX_NUM_ADS]
-            self.ctx.not_screened.extend((uid, str(fid)) for _, _, fid in rows[MAX_NUM_ADS:])
+            # slabs whose two sides differ are screened only when the bulk has
+            # no symmetric slab (workchains/slab_symmetry.py); the flag is
+            # computed for rows stored before it existed
+            flags = {fid: surface_symmetric(row) for _, row, fid in rows}
+            considered, dropped = prefer_symmetric(rows, lambda x: flags[x[2]], MAX_NUM_ADS)
+            for _, _, fid in dropped:
+                (self.ctx.unequal_sides if flags[fid] is False and any(flags[f] is not False for f in flags)
+                 else self.ctx.not_screened).append((uid, str(fid)))
+            n_asym = sum(v is False for v in flags.values())
             self.report(f"uuid={uid}: {len(considered)} surface(s) considered "
-                        f"(of {len(rows)} available)")
+                        f"(of {len(rows)} available; {n_asym} with unequal sides"
+                        + (", none symmetric: screened anyway)" if n_asym == len(rows) else ")"))
             for sfe, row, fid in considered:
                 self.ctx.selected_surfaces.append((f"{uid}", f"{fid}"))
                 builder = self._construct_adsorbate_builder(row.slab, self.ctx.reaction, self.ctx.reaction_path)
@@ -139,6 +149,8 @@ class AdsorbatesWorkChain(WorkChain):
         # store_results_ml and saved to DBSurface.attributes for the pipeline report
         self.ctx.diagnostics = {fid: {"bulk_uuid": uid, "job": "not_screened", "max_num_ads": MAX_NUM_ADS}
                                 for uid, fid in self.ctx.get("not_screened", [])}
+        self.ctx.diagnostics.update({fid: {"bulk_uuid": uid, "job": "unequal_sides"}
+                                     for uid, fid in self.ctx.get("unequal_sides", [])})
         for uid, fid in self.ctx.selected_surfaces:
             ads_wch = self.ctx[f"{uid}_{fid}"]
             if not ads_wch.is_finished_ok:
@@ -190,7 +202,7 @@ class AdsorbatesWorkChain(WorkChain):
         path = ["adsorbates", self.ctx.reaction, self.ctx.reaction_path]
         for fid, diag in self.ctx.diagnostics.items():
             diag = dict(diag, ctime=ctime)
-            if diag["job"] != "not_screened":
+            if diag["job"] not in ("not_screened", "unequal_sides"):
                 self.report(f"uuid={diag['bulk_uuid']}, surface {fid}: "
                             + "; ".join(adsorbate_diagnostic_parts(diag)))
             try:

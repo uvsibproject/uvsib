@@ -198,15 +198,34 @@ For each bulk UUID, converged slabs are sorted by
 `settings.MAX_NUM_SURF` slabs per bulk. If no slab converges for any bulk, the
 work chain exits with `ERROR_NO_SURFACE`.
 
+Slabs with unequal sides (added 2026-12-23). `generate_all_slabs` is called
+without `symmetrize`, so for compounds many slabs expose two different surfaces
+(rutile (110): O missing on top, extra O at the bottom). Their surface energy
+is the average of both sides, and adsorbates on the deficient side give too low
+an overpotential. `inspect_relax()` checks every converged slab with
+`workchains/slab_symmetry.py` (`slab_is_symmetric`) and fills the
+`MAX_NUM_SURF` slots with symmetric slabs only. A slab has unequal sides when
+pymatgen `Slab.is_symmetric(symprec=0.1)` finds no operation mapping one side
+onto the other AND the atoms in the outer 2.6 A of the two sides differ in
+element or neighbours (`termination_fingerprint`); the second test keeps slabs
+that only differ in subsurface stacking (hexagonal polytypes, layered PtO2).
+Tested on the stored slabs of the Dec 17 metal and Dec 23 oxide runs: 5 of 119
+metal slabs (omega-Ti (001), a large-cell Sn phase) and 28 of 86 oxide slabs
+have unequal sides; every ideal fcc and hcp slab is symmetric, every
+stoichiometric SrTiO3 slab is not. A bulk with no symmetric slab at all (stoichiometric
+perovskite (001), for example) keeps its lowest-energy slabs with unequal
+sides, flagged. If the check fails (`None`) the slab counts as symmetric.
+
 ### Database Storage
 
-`inspect_relax()` keeps `(slab, surface_formation_energy)` pairs per bulk, and
-`store_results()` writes each selected pair using:
+`inspect_relax()` keeps `(slab, surface_formation_energy, symmetric)` per
+bulk, and `store_results()` writes each selected slab using:
 
 ```python
 add_slab(uuid_str, chemical_formula, slab,
          head=settings.inputs["face_build"].get("head"),
-         formation_energy=surface_formation_energy)
+         formation_energy=surface_formation_energy,
+         attributes={"symmetric": symmetric})
 ```
 
 `add_slab()` creates a `DBSurface` row with:
@@ -217,7 +236,7 @@ add_slab(uuid_str, chemical_formula, slab,
 | `composition` | Current `chemical_formula`. |
 | `slab` | Selected pymatgen slab dictionary, including energy metadata. |
 | `formation_energy` | The slab's `surface_formation_energy` computed during relaxation, stored as its own column (used by `AdsorbatesWorkChain` to rank surfaces). |
-| `attributes` | `{"model_head": head}` when `settings.inputs["face_build"]["head"]` is set, else `None`. |
+| `attributes` | `{"symmetric": True/False/None, "model_head": head}`; `model_head` only when `settings.inputs["face_build"]["head"]` is set. Rows stored before 2026-12-23 have no `symmetric`; readers compute it with `surface_symmetric(row)`. |
 
 `SurfaceBuilderWorkChain` itself does not update
 `DBComposition.stable_struct`. The stable bulk manifest is owned by

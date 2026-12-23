@@ -4,8 +4,9 @@ from ase.io import jsonio
 from aiida.engine import WorkChain
 from aiida.orm import Dict, List, Str
 from aiida.plugins import WorkflowFactory
-from uvsib.db.tables import DBSurfaceMLAdsorbate
+from uvsib.db.tables import DBSurface, DBSurfaceMLAdsorbate
 from uvsib.workchains.ladder import LADDER_MOST_STABLE, ladder_kind
+from uvsib.workchains.slab_symmetry import surface_symmetric
 from uvsib.db.utils import query_by_columns, add_akmc_events, merge_row_attributes
 from uvsib.workchains.utils import get_code, get_model_device
 from uvsib.workflows import settings
@@ -62,7 +63,15 @@ class AKMCWorkChain(WorkChain):
         # most-stable-site ladder rows when the composition has any (their
         # eta is the reported one), else the single-site rows as before
         ladder_rows = [row for row in rows if ladder_kind(row.attributes) == LADDER_MOST_STABLE]
-        rows = sorted(ladder_rows or rows, key=lambda row: row.eta)
+        rows = ladder_rows or rows
+        # rows on slabs with unequal sides only if no other slab has any
+        # (workchains/slab_symmetry.py)
+        flags = {}
+        for sid in {row.surface_id for row in rows}:
+            surf = query_by_columns(DBSurface, {"id": sid})
+            flags[sid] = surface_symmetric(surf[0]) if surf else None
+        rows = [row for row in rows if flags[row.surface_id] is not False] or rows
+        rows = sorted(rows, key=lambda row: row.eta)
 
         # Each row is one complete adsorption path (one surface/site holding
         # *O, *OH, *OOH, ...). Keep the max_paths lowest-eta rows and run AKMC

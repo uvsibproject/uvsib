@@ -137,6 +137,16 @@ slab O. Single-site candidates are not changed; their flagged intermediates
 are listed in the row's `attributes["lattice_o"]` (`{species: distance}`).
 Metal slabs have no lattice O and are not affected.
 
+## Slabs with unequal sides (surface selection)
+
+A slab whose two sides are different surfaces (`workchains/slab_symmetry.py`)
+is not an adsorbate check but filters at the same level: SurfaceBuilderWorkChain
+stores it only for a bulk without any symmetric slab (flag
+`DBSurface.attributes["symmetric"]`), AdsorbatesWorkChain screens it only in
+that case (diagnostics `job: "unequal_sides"` otherwise), and the pipeline
+report and AKMC leave its candidates out of the bulk's best candidate when
+another slab has one. Elemental metal slabs are symmetric.
+
 ## rejected.json
 
 Every run writes `rejected.json` (retrieved alongside `output.json`,

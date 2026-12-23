@@ -9,6 +9,7 @@ from aiida.plugins import CalculationFactory, WorkflowFactory
 from uvsib.db.tables import DBComposition
 from uvsib.db.utils import query_structure, add_slab, query_by_columns
 from uvsib.workchains.utils import get_code, get_model_device
+from uvsib.workchains.slab_symmetry import slab_is_symmetric, prefer_symmetric
 from uvsib.workflows import settings
 
 MAX_NUM_BULK = settings.MAX_NUM_BULK
@@ -323,9 +324,25 @@ class SurfaceBuilderWorkChain(WorkChain):
                 self.report(f"Warning: no slab converged for uuid={uuid_str}")
                 continue
             merged.sort(key=lambda x: x["surface_formation_energy"])
-            selected = [(entry["slab"], entry["surface_formation_energy"])
-                        for entry in merged[:MAX_NUM_SURF]]
-            self.report(f"uuid={uuid_str}: {len(merged)} slabs converged")
+            # Slabs whose two sides differ (see workchains/slab_symmetry.py)
+            # do not take one of the MAX_NUM_SURF slots; they are kept only
+            # when the bulk has no symmetric slab at all.
+            for entry in merged:
+                entry["symmetric"] = slab_is_symmetric(entry["slab"])
+            kept, dropped = prefer_symmetric(merged, lambda e: e["symmetric"], MAX_NUM_SURF)
+            selected = [(entry["slab"], entry["surface_formation_energy"], entry["symmetric"])
+                        for entry in kept]
+            n_asym = sum(e["symmetric"] is False for e in merged)
+            msg = (f"uuid={uuid_str}: {len(merged)} slabs converged, {n_asym} with unequal "
+                   f"sides; {len(kept)} kept")
+            if any(e["symmetric"] is False for e in kept):
+                msg += " (no symmetric slab: slabs with unequal sides kept, flagged)"
+            elif n_asym:
+                skipped = [e for e in dropped if e["symmetric"] is False
+                           and e["surface_formation_energy"] <= kept[-1]["surface_formation_energy"]]
+                if skipped:
+                    msg += f"; {len(skipped)} lower-energy slab(s) with unequal sides skipped"
+            self.report(msg)
             self.ctx.slabs_uuid.append([selected, uuid_str])
 
         if not self.ctx.slabs_uuid:
@@ -335,10 +352,11 @@ class SurfaceBuilderWorkChain(WorkChain):
     def store_results(self):
         """Store results"""
         for slabs, uuid_str in self.ctx.slabs_uuid:
-            for slab, surface_formation_energy in slabs:
+            for slab, surface_formation_energy, symmetric in slabs:
                 add_slab(uuid_str, self.ctx.chemical_formula, slab,
                          head=settings.inputs['face_build'].get('head'),
-                         formation_energy=surface_formation_energy)
+                         formation_energy=surface_formation_energy,
+                         attributes={"symmetric": symmetric})
 
     def should_run_uncertainty(self):
         """Committee surface-energy uncertainty (SurfaceUncertaintyWorkChain).

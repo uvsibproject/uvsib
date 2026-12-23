@@ -1,4 +1,8 @@
-"""Generate (and orthogonality-filter) all symmetric slabs for several bulks.
+"""Generate (and orthogonality-filter) all slabs for several bulks.
+
+``generate_all_slabs`` runs without ``symmetrize``: for compounds many slabs
+have two different sides. The work chain flags them after relaxation and keeps
+them out of the selection (``workchains/slab_symmetry.py``).
 
 Split out of ``face_build.py``: the ``generate_all_slabs`` enumeration has an
 unpredictable runtime (it scales with the number of Miller planes and symmetry

@@ -102,6 +102,13 @@ from uvsib.db.tables import DBComposition, DBSurface, DBSurfaceMLAdsorbate, DBSy
 from uvsib.db.utils import query_by_columns, query_structure
 from uvsib.workchains.surface_uncertainty import adsorption_bulk_summary
 from uvsib.workchains.ladder import LADDER_MOST_STABLE, ladder_kind
+from uvsib.workchains.slab_symmetry import surface_symmetric
+
+UNEQUAL_SIDES_NOTE = ("The two sides of this slab are different surfaces (e.g. one short of O, the other "
+                      "with extra O). Its surface energy is the average of both, and adsorbates on the "
+                      "deficient side can give too low an overpotential. Such slabs are left out of the "
+                      "bulk's best candidate, and are screened only if the bulk has no symmetric slab.")
+UNEQUAL_SIDES_LEGEND = UNEQUAL_SIDES_NOTE[UNEQUAL_SIDES_NOTE.index("Its "):]
 
 
 def _bulk_source(structure_uuid, method=None):
@@ -254,6 +261,8 @@ def surfaces_for_bulk(chemical_formula):
             "n_atoms": len(slab.get("sites") or []),
             "area": _slab_area(slab),
             "shift": slab.get("shift"),
+            # both sides the same surface? (workchains/slab_symmetry.py)
+            "symmetric": surface_symmetric(row),
             "uncertainty": _analysed(row.attributes, "gamma_std"),
             # {reaction: {reaction_path: diagnostics}} written by AdsorbatesWorkChain
             "adsorbate_runs": (row.attributes or {}).get("adsorbates"),
@@ -506,6 +515,9 @@ def adsorbate_diagnostic_parts(diag):
     if diag.get("job") == "not_screened":
         return [f"not screened (only the {diag.get('max_num_ads', '?')} lowest-energy "
                 "surfaces of each bulk are screened)"]
+    if diag.get("job") == "unequal_sides":
+        return ["not screened: the two sides of the slab differ (only symmetric slabs are "
+                "screened when the bulk has any)"]
     if diag.get("job") == "failed":
         return [f"adsorbate job failed (exit {diag.get('exit_status')})"]
     parts = []
@@ -642,6 +654,8 @@ def _adsorbate_screen_row(surf, esc, n_cols):
                                                "was screened before diagnostics were recorded")
     elif diag.get("job") == "not_screened":
         css, title = "text-slate-400 italic", "Only the lowest-energy surfaces of each bulk are screened"
+    elif diag.get("job") == "unequal_sides":
+        css, title = "text-slate-400 italic", "Slabs with unequal sides are screened only if the bulk has no other"
     elif diag.get("job") == "failed":
         css, title = "text-red-700", "The adsorbate calculation for this surface did not finish"
     elif not diag.get("n_stored"):
@@ -726,6 +740,11 @@ def summarize(chemical_formula, reaction, reaction_path):
             runs = surf.pop("adsorbate_runs", None) or {}
             surf["adsorbate_diagnostics"] = (runs.get(reaction) or {}).get(reaction_path)
 
+        # bulk-wide best: candidates on slabs with unequal sides only when the
+        # bulk has no candidate on a symmetric slab
+        asym = {surf["surface_id"] for surf in surfaces if surf.get("symmetric") is False}
+        ranked = [c for c in candidates if c["surface_id"] not in asym] or candidates
+
         # per-bulk adsorption agreement, derived from the per-row results (the
         # adsorption analysis stores nothing composition-wide)
         analysed = {str(c["row_id"]): dict(c["uncertainty"], ladder=c["ladder"])
@@ -742,8 +761,8 @@ def summarize(chemical_formula, reaction, reaction_path):
             "best_surface_formation_energy": surfaces[0]["formation_energy"] if surfaces else None,
             "reaction_candidates": candidates,
             "n_reaction_candidates": len(candidates),
-            "best_candidate": candidates[0] if candidates else None,
-            "best_single_site": _best_single_site(candidates),
+            "best_candidate": ranked[0] if ranked else None,
+            "best_single_site": _best_single_site(ranked),
             "electronic": electronic_by_uuid.get(uid),
             "synthesizability": synthesizability_by_uuid.get(uid, []),
             "phonon": phonon_by_uuid.get(uid, []),
@@ -2910,6 +2929,10 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
         n_surface_cols = 9 if surf_unc_present else 7
         for surf in s["surfaces"]:
             miller = str(tuple(surf["miller_index"])) if surf["miller_index"] else "?"
+            miller_cell = esc(miller)
+            if surf.get("symmetric") is False:
+                miller_cell += (' <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800" '
+                                f'title="{esc(UNEQUAL_SIDES_NOTE)}">unequal sides</span>')
             best = surf["best_candidate"]
             eta_cell = _eta_cell(best, esc, surf.get("best_single_site"))
             # surf["n_atoms"]/["area"] are the base (1x1) slab DBSurface
@@ -2941,7 +2964,7 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
             surface_rows.append(f"""
                       <tr class="border-t">
                         <td class="px-4 py-3 font-mono text-xs">{surf["surface_id"]}</td>
-                        <td class="px-4 py-3">{esc(miller)}</td>
+                        <td class="px-4 py-3">{miller_cell}</td>
                         <td class="px-4 py-3">{fe_cell}</td>
                         {unc_cells}
                         <td class="px-4 py-3">{n_atoms_cell}</td>
@@ -3055,7 +3078,8 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                 </div>
                 <div>
                   <dt class="font-semibold text-slate-900">Miller Index</dt>
-                  <dd>Crystallographic orientation of the surface, expressed as (hkl).</dd>
+                  <dd>Crystallographic orientation of the surface, expressed as (hkl). <em>unequal sides</em>:
+                    the two sides of the slab are different surfaces. {esc(UNEQUAL_SIDES_LEGEND)}</dd>
                 </div>
                 <div>
                   <dt class="font-semibold text-slate-900">Surface Energy (eV/&Aring;&sup2;)</dt>
