@@ -287,6 +287,34 @@ def reference_graph_ok(graph) -> bool:
     return graph.number_of_nodes() <= 1 or nx.is_connected(graph)
 
 
+def bound_to_bottom_face(atoms: Atoms, slab_idx, bonded_idx,
+                         min_vacuum: float = 2.0) -> bool:
+    """True if every slab-bonded adsorbate atom sits in the half of the
+    vacuum next to the slab's BOTTOM face.
+
+    The binding check uses minimum-image distances, so an adsorbate that
+    drifts up through the vacuum and attaches to the bottom face of the
+    periodic image above still counts as bound. Adsorbates are placed on the
+    top face (generate_adsorbed_structures), so such a structure describes
+    the other termination and is rejected. Works in fractional coordinates
+    along c (planes of constant c are parallel to the surface), so a slab
+    wrapped across the cell boundary or an oblique c is handled: the vacuum
+    is the largest gap between slab atoms along c. An atom between the
+    slab's outer planes counts as top. Returns False when the check does not
+    apply (no periodicity along c, no slab, a vacuum under ``min_vacuum`` A)."""
+    if not atoms.pbc[2] or len(slab_idx) == 0 or len(bonded_idx) == 0:
+        return False
+    frac = np.mod(atoms.get_scaled_positions(wrap=False)[:, 2], 1.0)
+    zs = np.sort(frac[list(slab_idx)])
+    gaps = np.diff(np.append(zs, zs[0] + 1.0))
+    k = int(np.argmax(gaps))
+    top, vac = zs[k], gaps[k]
+    if vac * np.linalg.norm(atoms.cell[2]) < min_vacuum:
+        return False
+    u = np.mod(frac[list(bonded_idx)] - top, 1.0)   # height above the top plane, in the vacuum if < vac
+    return bool(np.all((u >= 0.5 * vac) & (u < vac)))
+
+
 def validate_relaxed_adsorbate(atoms: Atoms, n_ads: int, expected_graph,
                                energy, *, graph_tol: float = _ADSORBATE_BOND_TOL,
                                bind_tol: float = 1.25, overlap_scale: float = 0.5,
@@ -302,7 +330,8 @@ def validate_relaxed_adsorbate(atoms: Atoms, n_ads: int, expected_graph,
     Layers
     ------
     0  finite energy; no atom overlap / explosion (has_reasonable_distances)
-    1  surface binding: an adsorbate atom is within bonding range of the slab
+    1  surface binding: an adsorbate atom is within bonding range of the slab,
+       on its top face (not on the bottom face of the periodic image)
     2  molecular identity: adsorbate's intramolecular bond graph is isomorphic
        (element-aware) to the reference -- catches dissociation/isomerisation
     3  (only if clean_slab_atoms given) slab has not reconstructed
@@ -332,16 +361,18 @@ def validate_relaxed_adsorbate(atoms: Atoms, n_ads: int, expected_graph,
 
     # --- Layer 1: surface binding (PBC-aware) ---
     if slab_idx:
-        bound = False
+        bonded = []
         for i in ads_idx:
             d = atoms.get_distances(i, slab_idx, mic=True)
             rsum = np.array([covalent_radii[numbers[i]] + covalent_radii[numbers[j]]
                              for j in slab_idx])
             if np.any(d <= bind_tol * rsum):
-                bound = True
-                break
-        if not bound:
+                bonded.append(i)
+        if not bonded:
             return AdsorbateValidation(False, "desorbed (no adsorbate-slab bond)")
+        if bound_to_bottom_face(atoms, slab_idx, bonded):
+            return AdsorbateValidation(
+                False, "moved to the bottom face (bound through the periodic boundary)")
 
     # --- Layer 2: molecular identity (intramolecular bond graph) ---
     # A disconnected reference graph means the library geometry itself is bad

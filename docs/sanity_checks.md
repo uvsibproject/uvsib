@@ -53,6 +53,18 @@ at least one slab atom, using minimum-image (PBC-aware) distances. If nothing
 is within bonding range, the adsorbate has desorbed and the adsorption energy
 is meaningless. Default `bind_tol = 1.25`.
 
+Because the distances are minimum-image, an adsorbate that drifts up through
+the vacuum and attaches to the bottom face of the periodic image above would
+still count as bound. `bound_to_bottom_face` rejects it ("moved to the bottom
+face (bound through the periodic boundary)"): adsorbates are placed on the top
+face, so such a structure belongs to the other termination. The vacuum is the
+largest gap between slab atoms along c (fractional coordinates, so a wrapped
+slab or an oblique c is handled); the structure is rejected when every bonded
+adsorbate atom lies in the half of the vacuum next to the bottom face. In the
+OER run of 2026-12-23 this happened to OOH on TiO2 (001) and SnO2 (110) slabs
+(vacuum ~10 A); on the TiO2 slab, which has unequal sides, it gave the lowest
+TiO2 eta.
+
 ## Layer 2 -- molecular identity
 
 The intended species is known from `ads.properties['adsorbate']`, so we compare
