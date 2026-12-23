@@ -203,7 +203,7 @@ def step_coefficients(calc_fn, energy_set, pathway, h=_FD_STEP):
 
 
 def committee_adsorption(candidates, primary, calc_fn, pathway, force_constant,
-                         eta_tolerance, eta_floor):
+                         eta_tolerance, eta_floor, pds_fn=None):
     """Per-candidate eta spread + per-bulk best-candidate agreement.
 
     Parameters
@@ -227,6 +227,11 @@ def committee_adsorption(candidates, primary, calc_fn, pathway, force_constant,
         std(eta) (V) above which a candidate is "uncertain".
     eta_floor : float
         Geometry shifts (V) below this never flag a candidate.
+    pds_fn : callable, optional
+        ``pds_fn(dG_steps) -> index`` of the potential-determining step, e.g.
+        ``utils.potential_determining_step`` bound to the reaction (it skips
+        chemical steps and divides by the electron count). Default: the
+        largest step, which is right only when every step is one electron.
 
     Returns
     -------
@@ -249,7 +254,8 @@ def committee_adsorption(candidates, primary, calc_fn, pathway, force_constant,
                 "eta": float(eta),
                 "dG_steps": dg_steps,
                 "dG_cumulative": [float(x) for x in dg_cum],
-                "pds": int(np.argmax(dg_steps)) if dg_steps else None,
+                "pds": (None if not dg_steps else
+                        int(pds_fn(dg_steps)) if pds_fn else int(np.argmax(dg_steps))),
             }
         if primary not in results or len(results) < 2:
             continue

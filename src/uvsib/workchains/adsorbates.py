@@ -7,7 +7,7 @@ from aiida.orm import Str, List, Dict
 from uvsib.db.tables import DBSurface
 from uvsib.db.utils import add_surface_ml_adsorbate, update_json_path_by_id
 from uvsib.db.utils import query_by_columns
-from uvsib.workchains.utils import get_code, get_model_device
+from uvsib.workchains.utils import get_code, get_model_device, che_pathway, che_step_analysis
 from uvsib.workchains.oer import calculate_oer_overpotential
 from uvsib.workchains.co2rr import calculate_co2rr_overpotential
 from uvsib.workchains.noxrr import calculate_noxrr_overpotential, noxrr_descriptors
@@ -308,6 +308,11 @@ class AdsorbatesWorkChain(WorkChain):
         self.ctx.candidates += 1
         describe = REACTION_DESCRIPTORS.get(self.ctx.reaction)
         descriptors = describe(energy_set, self.ctx.reaction_path, eta, dG_steps) if describe else {}
+        # which step sets eta (per electron) and the largest chemical step,
+        # which never enters eta but can stall the cycle (utils.che_step_analysis)
+        pathway = che_pathway(self.ctx.reaction, self.ctx.reaction_path)
+        if pathway is not None:
+            descriptors = dict(descriptors, steps=che_step_analysis(pathway[0], dG_steps, pathway[1]))
         if descriptors:
             attributes = dict(attributes, descriptors=descriptors)
         add_surface_ml_adsorbate(existing_uuid=store["uuid_str"], surf_id=store["surface_id"],

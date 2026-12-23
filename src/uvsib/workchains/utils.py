@@ -40,6 +40,86 @@ def load_zpe(reaction):
     except:
         return None
 
+# Keys of a pathway step dict that are electron / proton COUNTS, not species:
+# they carry no energy and are skipped when the step free energy is summed.
+ELECTRONS = 'e-'
+PROTONS = 'H+'
+_COUNT_KEYS = (ELECTRONS, PROTONS)
+
+
+def step_species(step):
+    """The species part of a pathway step dict: ``{species: coefficient}``
+    without the ``'e-'`` / ``'H+'`` counts."""
+    return {q: c for q, c in step.items() if q not in _COUNT_KEYS}
+
+
+def step_counts(step):
+    """``(n_e, n_H)`` of one pathway step: electrons and protons transferred in
+    that elementary reaction (both >= 0). Every non-empty step must state both
+    explicitly; a step with ``n_e == 0`` is a chemical step."""
+    try:
+        n_e, n_h = step[ELECTRONS], step[PROTONS]
+    except KeyError as missing:
+        raise ValueError(f"pathway step {step} does not state its {missing.args[0]!r} count") from None
+    if n_e < 0 or n_h < 0:
+        raise ValueError(f"pathway step {step} has a negative electron or proton count")
+    return n_e, n_h
+
+
+def che_step_analysis(steps, dg_steps, reduction=True):
+    """Split a CHE pathway into electrochemical and chemical steps.
+
+    ``steps`` are the pathway's step dicts (a leading ``{}`` marker is
+    ignored), ``dg_steps`` the step free energies at U = 0 V vs RHE that
+    ``che_overpotential`` returned for them.
+
+    Only an electrochemical step (``n_e > 0``) shifts with the electrode
+    potential, by ``-/+ n_e e U``, so only those steps set the limiting
+    potential, each divided by its own electron count:
+
+        reduction:  U_L = min_i (-dG_i / n_i)     (most negative onset)
+        oxidation:  U_L = max_i ( dG_i / n_i)
+
+    A chemical step (``n_e == 0``) is the same at every potential. It is not
+    an overpotential, but an uphill one can still stall the cycle, so it is
+    reported here (``max_chemical_dG``) instead of being dropped.
+
+    Returns a JSON-serialisable dict:
+
+        ``pds``                index of the potential-determining step
+        ``U_L``                limiting potential (V vs RHE)
+        ``n_e``                electrons of every step
+        ``dG_per_e``           dG_i / n_i of the electrochemical steps, None
+                               for the chemical ones (eV)
+        ``chemical_steps``     indices of the chemical steps
+        ``max_chemical_dG``    largest chemical-step dG (eV), None if none
+        ``max_chemical_step``  its index, None if none
+    """
+    real = [s for s in steps if s]
+    if len(real) != len(dg_steps):
+        raise ValueError(f"{len(real)} pathway steps but {len(dg_steps)} step free energies")
+    n_e = [step_counts(s)[0] for s in real]
+    per_e = [dg / n if n else None for dg, n in zip(dg_steps, n_e)]
+    echem = [i for i, n in enumerate(n_e) if n]
+    if not echem:
+        raise ValueError("pathway has no electrochemical step")
+    # the largest dG/n sets U_L in both directions (reduction: most negative
+    # -dG/n; oxidation: most positive dG/n)
+    pds = max(echem, key=lambda i: per_e[i])
+    u_lim = -per_e[pds] if reduction else per_e[pds]
+    chemical = [i for i, n in enumerate(n_e) if not n]
+    worst = max(chemical, key=lambda i: dg_steps[i]) if chemical else None
+    return {
+        "pds": pds,
+        "U_L": float(u_lim),
+        "n_e": list(n_e),
+        "dG_per_e": [None if v is None else float(v) for v in per_e],
+        "chemical_steps": chemical,
+        "max_chemical_dG": None if worst is None else float(dg_steps[worst]),
+        "max_chemical_step": worst,
+    }
+
+
 def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
                       reduction=True, n_electrons=None, pin_total=False,
                       pin_step=-1):
@@ -49,42 +129,19 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
     (CO2RR / NOXRR / NRR / ORR / HER / CER); ``oer.py`` keeps its own
     energy-conserving closure (which ``pin_total`` below now generalises).
 
-    Thermodynamic pin (``pin_total=True``, requires ``n_electrons``)
-    ----------------------------------------------------------------
-    Exactly as ``oer.py`` closes its O2-release step on
-    ``G_OER_TOTAL = 4 * 1.23 = n_e * U_eq``, this anchors the *integrated* free
-    energy of the whole pathway to the experimental total and back-solves the
-    final (gas-product release) elementary step:
-
-        G_total = (-1 if reduction else +1) * n_electrons * U_eq      # eV
-        dG_last = G_total - sum(dG_other_steps)
-
-    ``G_total`` is the experimental overall reaction free energy at U = 0, set
-    by the literature equilibrium potential ``U_eq`` (the audited per-pathway
-    values in co2rr.py / noxrr.py, derived from standard formation free
-    energies). Pinning removes the MLIP gas-phase reference error from the
-    closed step and forces the correct overall thermodynamics, so an ideal
-    one-(H+ + e-)-per-step catalyst gives eta = 0. It does NOT remove gas-phase
-    reference error that sits in a *non-closed* step (e.g. the CO2 / NO reactant
-    in step 1) -- that residual still needs the per-molecule electronic
-    correction. The non-electrochemical "nominal" pathways (n_electrons == 0)
-    are left unpinned.
-
-    ``pin_step`` chooses WHICH elementary step is back-solved (index into the
-    real steps, the leading ``{}`` marker not counted; default -1 = the final
-    release step, as above). The closed step is no longer a computed quantity:
-    it carries the whole reference residual of the pathway. So close the step
-    that holds the species the calculation cannot describe -- the release step
-    for O2 / CO / CH4-type products, but the nitrate-consuming FIRST step
-    (``pin_step=0``) for NO3- reduction, where NO3-(aq) is represented by a
-    neutral gas-phase radical. Closing the release step there loads the
-    nitrate residual onto product desorption and lets it set eta.
-
+    Step dicts
+    ----------
     ``steps`` is the list of elementary-reaction dictionaries from the
     pathway definition. Each dict maps a species to its **signed
     stoichiometric coefficient in that single elementary reaction**
-    (products +, reactants -). A leading empty ``{}`` reference marker is
-    tolerated and ignored. CHE bookkeeping for the proton/ion couple:
+    (products +, reactants -), and states explicitly how many electrons and
+    protons that reaction transfers:
+
+        'e-': n_e,  'H+': n_H      (counts, >= 0; n_e == 0: chemical step)
+
+    A leading empty ``{}`` reference marker is tolerated and ignored. The
+    counts carry no energy. CHE energy bookkeeping for the proton/ion couple
+    stays in the species part:
 
         * one (H+ + e-) consumed (reduction step)  -> 'H2':  -1/2
         * one (H+ + e-) released (oxidation step)   -> 'H2':  +1/2
@@ -93,43 +150,67 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
 
     Each step free energy is evaluated **directly** from its own dict:
 
-        dG_i = sum_q (E[q] + ZPE[q]) * coeff_q
+        dG_i = sum_q (E[q] + ZPE[q]) * coeff_q          (species only)
 
-    The previous implementation instead summed each dict into a ``dga`` list
-    and then took consecutive differences ``dga[1:] - dga[:-1]``. Because the
-    dicts are *incremental* reactions (each references the previous
-    intermediate), differencing them double-subtracts the shared intermediate;
-    with raw total energies on the MLIP scale (H2O ~ -2080 eV) the uncancelled
-    atomic energies blow the overpotential up to thousands of volts. Summing
-    each dict on its own keeps every step bounded and physical.
+    Summing each dict on its own (never differencing consecutive dicts, which
+    double-subtracts the shared intermediate) keeps every step bounded.
 
-    The thermodynamic (limiting-potential) overpotential, with the
-    potential-determining step PDS = max_i dG_i (eV) at U = 0:
+    Thermodynamic pin (``pin_total=True``, requires ``n_electrons``)
+    ----------------------------------------------------------------
+    Exactly as ``oer.py`` closes its O2-release step on
+    ``G_OER_TOTAL = 4 * 1.23 = n_e * U_eq``, this anchors the *integrated* free
+    energy of the whole pathway to the experimental total and back-solves one
+    elementary step:
 
-        reduction:  eta = PDS + U_eq   (drive at U < U_eq; ideal catalyst -> 0)
-        oxidation:  eta = PDS - U_eq   (drive at U > U_eq; ideal catalyst -> 0)
+        G_total = (-1 if reduction else +1) * n_electrons * U_eq      # eV
+        dG_pin  = G_total - sum(dG_other_steps)
+
+    ``n_electrons`` must equal the sum of the steps' ``'e-'`` counts, which is
+    checked. ``pin_step`` chooses WHICH step is back-solved (index into the
+    real steps, the ``{}`` marker not counted; default -1 = the final release
+    step). The closed step carries the whole reference residual of the
+    pathway, so close the step that holds the species the calculation cannot
+    describe -- the release step for O2 / CO / CH4-type products, but the
+    nitrate-consuming FIRST step (``pin_step=0``) for NO3- reduction. Pinning
+    does not remove reference error that sits in a non-closed step.
+
+    Overpotential
+    -------------
+    From the limiting potential of the electrochemical steps only, each
+    divided by its electron count (``che_step_analysis``):
+
+        reduction:  eta = U_eq - U_L,  U_L = min_i (-dG_i / n_i)
+        oxidation:  eta = U_L - U_eq,  U_L = max_i ( dG_i / n_i)
+
+    With one electron in every step this is the familiar PDS = max_i dG_i.
+    Chemical steps never set eta; ``che_step_analysis`` reports them.
 
     Returns ``(overpotential, dg_steps, dg_cumulative)`` where ``dg_steps`` are
-    the per-step free energies at U = 0 V and ``dg_cumulative`` is their
-    running sum ``[0, dG1, dG1+dG2, ...]`` at U = 0 V (matching oer.py).
+    the per-step free energies at U = 0 V (whole steps, not per electron) and
+    ``dg_cumulative`` is their running sum ``[0, dG1, dG1+dG2, ...]`` at
+    U = 0 V (matching oer.py).
     """
+    real = [r for r in steps if r]          # skip the {} reference-state marker
     dg_steps = [
-        sum((local_energy[q] + zpe[q]) * coeff for q, coeff in r.items())
-        for r in steps if r          # skip the {} reference-state marker
+        sum((local_energy[q] + zpe[q]) * coeff for q, coeff in step_species(r).items())
+        for r in real
     ]
 
     # OER-style thermodynamic pin (see docstring). Skipped when n_electrons is
     # None/0, i.e. the non-electrochemical nominal pathways.
     if pin_total and n_electrons:
+        counted = sum(step_counts(r)[0] for r in real)
+        if abs(counted - n_electrons) > 1e-9:
+            raise ValueError(f"steps transfer {counted} electrons, n_electrons is {n_electrons}")
         sign = -1.0 if reduction else 1.0
         g_total = sign * n_electrons * equilibrium_potential
         closed = range(len(dg_steps))[pin_step]   # normalises -1; IndexError if out of range
         dg_steps[closed] = g_total - sum(
             dg for i, dg in enumerate(dg_steps) if i != closed)
 
-    pds = max(dg_steps)
-    overpotential = (pds + equilibrium_potential) if reduction \
-        else (pds - equilibrium_potential)
+    u_lim = che_step_analysis(real, dg_steps, reduction)["U_L"]
+    overpotential = (equilibrium_potential - u_lim) if reduction \
+        else (u_lim - equilibrium_potential)
 
     dg_cumulative, running = [0.0], 0.0
     for d in dg_steps:
@@ -137,6 +218,47 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
         dg_cumulative.append(running)
 
     return overpotential, dg_steps, dg_cumulative
+
+
+# reaction -> (module, *_PATHWAYS dict name, reduction?) of the reactions that
+# run through che_overpotential (OER has its own calculator and no step dicts)
+_CHE_REACTIONS = {
+    "HER": ("her", "HER_PATHWAYS", True),
+    "ORR": ("orr", "ORR_PATHWAYS", True),
+    "CO2RR": ("co2rr", "CO2RR_PATHWAYS", True),
+    "NRR": ("nrr", "NRR_PATHWAYS", True),
+    "NOXRR": ("noxrr", "NOXRR_PATHWAYS", True),
+    "CER": ("cer", "CER_PATHWAYS", False),
+}
+
+
+def che_pathway(reaction, reaction_path):
+    """``(steps, reduction)`` of a CHE pathway, or ``None`` for OER and for an
+    unknown reaction / path."""
+    entry = _CHE_REACTIONS.get((reaction or "").strip().upper())
+    if entry is None:
+        return None
+    import importlib
+    mod_name, dict_name, reduction = entry
+    pathways = getattr(importlib.import_module(f"uvsib.workchains.{mod_name}"), dict_name)
+    spec = pathways.get((reaction_path or "").strip().lower())
+    if spec is None:
+        return None
+    return spec["steps"], reduction
+
+
+def potential_determining_step(reaction, reaction_path, dg_steps):
+    """Index of the step that sets eta. For the CHE reactions it comes from
+    ``che_step_analysis`` (electrochemical steps only, per electron); for OER
+    (one electron in every step) it is the largest step."""
+    if not dg_steps:
+        return None
+    pathway = che_pathway(reaction, reaction_path)
+    if pathway is None:
+        return max(range(len(dg_steps)), key=lambda i: dg_steps[i])
+    steps, reduction = pathway
+    return che_step_analysis(steps, dg_steps, reduction)["pds"]
+
 
 def get_primitive_cell(struct_dict):
     """Refine a structure dictionary into its primitive cell"""

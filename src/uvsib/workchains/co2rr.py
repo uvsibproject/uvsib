@@ -22,15 +22,20 @@ _ZPE = load_zpe("co2rr")
 # {} marks the reference state and is ignored. Each step's free energy is summed
 # on its own (see utils.che_overpotential) -- NOT differenced. n_electrons is
 # NOT informational: it sets the thermodynamic pin (G_total = -n_e * U_eq), so
-# it must equal the (H+ + e-) count of the steps and match the U_eq couple.
+# it must equal the sum of the steps' 'e-' counts (checked) and match the U_eq
+# couple.
+# Every step also states its electron and proton counts, 'e-': n_e and
+# 'H+': n_H (no energy; n_e == 0 marks a chemical step). Only steps with
+# n_e > 0 set the limiting potential, each as dG / n_e; chemical steps are
+# reported next to eta (utils.che_step_analysis).
 CO2RR_PATHWAYS = {
     "co2_to_co": {
         "equilibrium_potential": -0.11,  # V vs RHE (CO2/CO, standard dGf)
         "n_electrons": 2,
         "steps": [
             {},
-            {'*COOH': +1, '*':   -1, 'CO2': -1, 'H2': -1/2},      # CO2 + (H+ + e-) → *COOH
-            {'*CO':   +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2},    # *COOH + (H+ + e-) → *CO + H2O
+            {'*COOH': +1, '*':   -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2 + (H+ + e-) → *COOH
+            {'*CO':   +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *COOH + (H+ + e-) → *CO + H2O
         ],
     },
     "co2_to_hcooh": {
@@ -38,8 +43,8 @@ CO2RR_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*OCHO': +1, '*':     -1, 'CO2': -1, 'H2': -1/2},    # CO2 + (H+ + e-) → *OCHO
-            {'*':     +1, 'HCOOH': +1, '*OCHO': -1, 'H2': -1/2},  # *OCHO + (H+ + e-) → HCOOH(g) + *
+            {'*OCHO': +1, '*':     -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2 + (H+ + e-) → *OCHO
+            {'*':     +1, 'HCOOH': +1, '*OCHO': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OCHO + (H+ + e-) → HCOOH(g) + *
         ],
     },
     "co_to_ch4": {
@@ -47,12 +52,12 @@ CO2RR_PATHWAYS = {
         "n_electrons": 6,
         "steps": [
             {},
-            {'*CHO':  +1, '*CO':   -1, 'H2': -1/2},               # *CO + (H+ + e-) → *CHO
-            {'*CHOH': +1, '*CHO':  -1, 'H2': -1/2},               # *CHO + (H+ + e-) → *CHOH
-            {'*CH':   +1, 'H2O':   +1, '*CHOH': -1, 'H2': -1/2},  # *CHOH + (H+ + e-) → *CH + H2O
-            {'*CH2':  +1, '*CH':   -1, 'H2': -1/2},               # *CH + (H+ + e-) → *CH2
-            {'*CH3':  +1, '*CH2':  -1, 'H2': -1/2},               # *CH2 + (H+ + e-) → *CH3
-            {'*':     +1, 'CH4':   +1, '*CH3': -1, 'H2': -1/2},   # *CH3 + (H+ + e-) → CH4(g) + *
+            {'*CHO':  +1, '*CO':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CO + (H+ + e-) → *CHO
+            {'*CHOH': +1, '*CHO':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CHO + (H+ + e-) → *CHOH
+            {'*CH':   +1, 'H2O':   +1, '*CHOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CHOH + (H+ + e-) → *CH + H2O
+            {'*CH2':  +1, '*CH':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH + (H+ + e-) → *CH2
+            {'*CH3':  +1, '*CH2':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH2 + (H+ + e-) → *CH3
+            {'*':     +1, 'CH4':   +1, '*CH3': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH3 + (H+ + e-) → CH4(g) + *
         ],
     },
     "co_to_ch3oh": {
@@ -60,10 +65,10 @@ CO2RR_PATHWAYS = {
         "n_electrons": 4,
         "steps": [
             {},
-            {'*CHO':   +1, '*CO':    -1, 'H2': -1/2},
-            {'*CHOH':  +1, '*CHO':   -1, 'H2': -1/2},
-            {'*CH2OH': +1, '*CHOH':  -1, 'H2': -1/2},
-            {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2},  # *CH2OH + (H+ + e-) → CH3OH(g) + *
+            {'*CHO':   +1, '*CO':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*CHOH':  +1, '*CHO':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*CH2OH': +1, '*CHOH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH2OH + (H+ + e-) → CH3OH(g) + *
         ],
     },
     # Full CO2 -> CH4 chain: co2_to_co (CO2 -> *COOH -> *CO) spliced onto
@@ -77,14 +82,14 @@ CO2RR_PATHWAYS = {
         "n_electrons": 8,
         "steps": [
             {},
-            {'*COOH': +1, '*':   -1, 'CO2': -1, 'H2': -1/2},      # CO2 + (H+ + e-) → *COOH
-            {'*CO':   +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2},    # *COOH + (H+ + e-) → *CO + H2O
-            {'*CHO':  +1, '*CO':   -1, 'H2': -1/2},               # *CO + (H+ + e-) → *CHO
-            {'*CHOH': +1, '*CHO':  -1, 'H2': -1/2},               # *CHO + (H+ + e-) → *CHOH
-            {'*CH':   +1, 'H2O':   +1, '*CHOH': -1, 'H2': -1/2},  # *CHOH + (H+ + e-) → *CH + H2O
-            {'*CH2':  +1, '*CH':   -1, 'H2': -1/2},               # *CH + (H+ + e-) → *CH2
-            {'*CH3':  +1, '*CH2':  -1, 'H2': -1/2},               # *CH2 + (H+ + e-) → *CH3
-            {'*':     +1, 'CH4':   +1, '*CH3': -1, 'H2': -1/2},   # *CH3 + (H+ + e-) → CH4(g) + *
+            {'*COOH': +1, '*':   -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2 + (H+ + e-) → *COOH
+            {'*CO':   +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *COOH + (H+ + e-) → *CO + H2O
+            {'*CHO':  +1, '*CO':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CO + (H+ + e-) → *CHO
+            {'*CHOH': +1, '*CHO':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CHO + (H+ + e-) → *CHOH
+            {'*CH':   +1, 'H2O':   +1, '*CHOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CHOH + (H+ + e-) → *CH + H2O
+            {'*CH2':  +1, '*CH':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH + (H+ + e-) → *CH2
+            {'*CH3':  +1, '*CH2':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH2 + (H+ + e-) → *CH3
+            {'*':     +1, 'CH4':   +1, '*CH3': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH3 + (H+ + e-) → CH4(g) + *
         ],
     },
     # Full CO2 -> CH3OH chain: co2_to_co spliced onto co_to_ch3oh. Mirrors the
@@ -95,12 +100,12 @@ CO2RR_PATHWAYS = {
         "n_electrons": 6,
         "steps": [
             {},
-            {'*COOH':  +1, '*':   -1, 'CO2': -1, 'H2': -1/2},     # CO2 + (H+ + e-) → *COOH
-            {'*CO':    +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2},   # *COOH + (H+ + e-) → *CO + H2O
-            {'*CHO':   +1, '*CO':    -1, 'H2': -1/2},
-            {'*CHOH':  +1, '*CHO':   -1, 'H2': -1/2},
-            {'*CH2OH': +1, '*CHOH':  -1, 'H2': -1/2},
-            {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2},  # *CH2OH + (H+ + e-) → CH3OH(g) + *
+            {'*COOH':  +1, '*':   -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2 + (H+ + e-) → *COOH
+            {'*CO':    +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *COOH + (H+ + e-) → *CO + H2O
+            {'*CHO':   +1, '*CO':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*CHOH':  +1, '*CHO':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*CH2OH': +1, '*CHOH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH2OH + (H+ + e-) → CH3OH(g) + *
         ],
     },
     # C-C coupling route, decoupled from CO2 activation exactly like co_to_ch4 /
@@ -113,16 +118,17 @@ CO2RR_PATHWAYS = {
     # TWO *CO cannot be balanced in carbon or electrons.
     # NOTE: coarse route. The *OCCO -> *CCHO -> C2H4 tail collapses the eight
     # (H+ + e-) transfers into two lumped multi-electron steps (released O
-    # routed to H2O), so its overpotential is QUALITATIVE only -- the lumped
-    # steps are not per-electron resolved.
+    # routed to H2O). They enter eta per electron (dG / 3, dG / 5), which is
+    # only their average: a single hard transfer inside a lumped step is not
+    # seen, so the overpotential is QUALITATIVE. The C-C coupling is chemical.
     "co_to_c2h4": {
         "equilibrium_potential": 0.17,   # V vs RHE (CO/C2H4, standard dGf)
         "n_electrons": 8,
         "steps": [
             {},
-            {'*OCCO': +1, '*': +1, '*CO': -2},                   # 2*CO → *OCCO + * (C-C coupling, frees a site)
-            {'*CCHO': +1, 'H2O': +1, '*OCCO': -1, 'H2': -1.5},   # *OCCO + 3(H+ + e-) → *CCHO + H2O (lumped)
-            {'*':     +1, 'C2H4': +1, 'H2O': +1, '*CCHO': -1, 'H2': -2.5},  # *CCHO + 5(H+ + e-) → C2H4(g) + H2O + * (lumped)
+            {'*OCCO': +1, '*': +1, '*CO': -2, 'e-': 0, 'H+': 0}, # 2*CO → *OCCO + * (C-C coupling, frees a site)
+            {'*CCHO': +1, 'H2O': +1, '*OCCO': -1, 'H2': -1.5, 'e-': 3, 'H+': 3}, # *OCCO + 3(H+ + e-) → *CCHO + H2O (lumped)
+            {'*':     +1, 'C2H4': +1, 'H2O': +1, '*CCHO': -1, 'H2': -2.5, 'e-': 5, 'H+': 5}, # *CCHO + 5(H+ + e-) → C2H4(g) + H2O + * (lumped)
         ],
     },
 }

@@ -27,14 +27,18 @@ _ZPE = load_zpe("her")
 # the overpotential reduces to |ΔG_H*| -- both routes share this thermodynamic
 # profile (only *H matters in CHE). The desorption is written per *H so the
 # 2-site Tafel and 1-e Heyrovsky give the same single-site PDS.
+# Electron / proton counts ('e-', 'H+'): the desorption step is counted as ONE
+# electron in every pathway, Tafel included (Heyrovsky convention). Counting the
+# Tafel recombination as a chemical step would drop the strong-binding side of
+# the volcano from eta; CHE cannot tell Tafel from Heyrovsky anyway.
 HER_PATHWAYS = {
     "volmer": {
         "equilibrium_potential": 0.00,   # V vs RHE (HER reference)
         "n_electrons": 2,
         "steps": [
             {},
-            {'*H': +1, '*':  -1, 'H2': -1/2},                     # Volmer: * + (H+ + e-) → *H
-            {'*':  +1, '*H': -1, 'H2': +1/2},                     # Desorption (per *H, Tafel or Heyrovsky): *H → 1/2 H2(g) + *
+            {'*H': +1, '*':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # Volmer: * + (H+ + e-) → *H
+            {'*':  +1, '*H': -1, 'H2': +1/2, 'e-': 1, 'H+': 1},   # Desorption (per *H, Tafel or Heyrovsky): *H → 1/2 H2(g) + *
         ],
     },
     "volmer_tafel": {
@@ -42,8 +46,8 @@ HER_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*H': +1, '*':  -1, 'H2': -1/2},                     # Volmer: * + (H+ + e-) → *H
-            {'*':  +1, '*H': -1, 'H2': +1/2},                     # Tafel (per *H): *H → 1/2 H2(g) + *
+            {'*H': +1, '*':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # Volmer: * + (H+ + e-) → *H
+            {'*':  +1, '*H': -1, 'H2': +1/2, 'e-': 1, 'H+': 1},   # Tafel (per *H): *H → 1/2 H2(g) + *
         ],
     },
     "volmer_heyrovsky": {
@@ -51,8 +55,8 @@ HER_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*H': +1, '*':  -1, 'H2': -1/2},                     # Volmer: * + (H+ + e-) → *H
-            {'*':  +1, '*H': -1, 'H2': +1/2},                     # Heyrovsky: *H + (H+ + e-) → H2(g) + * (+1 gas - 1/2 e-)
+            {'*H': +1, '*':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # Volmer: * + (H+ + e-) → *H
+            {'*':  +1, '*H': -1, 'H2': +1/2, 'e-': 1, 'H+': 1},   # Heyrovsky: *H + (H+ + e-) → H2(g) + * (+1 gas - 1/2 e-)
         ],
     },
 }

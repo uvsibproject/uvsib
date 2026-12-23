@@ -22,19 +22,25 @@ _ZPE = load_zpe("nrr")
 # elementary reaction (products +, reactants -); consumed (H+ + e-) -> 'H2':
 # -1/2, released NH3 -> +1, consumed N2 -> -1. Steps are summed individually,
 # never differenced (utils.che_overpotential).
+# Every step also states its electron and proton counts, 'e-': n_e and
+# 'H+': n_H (no energy; n_e == 0 marks a chemical step). Only steps with
+# n_e > 0 set the limiting potential, each as dG / n_e; chemical steps are
+# reported next to eta (utils.che_step_analysis).
+# KNOWN GAP: 'dissociative' turns only ONE of the two *N into NH3, so its steps
+# transfer 3 e-, not the 6 of n_electrons (the cycle does not close yet).
 NRR_PATHWAYS = {
     "distal": {
         "equilibrium_potential": 0.092,   # V vs RHE (N2/NH3 equilibrium at 1 M, 1 bar)
         "n_electrons": 6,
         "steps": [
             {},
-            {'*N2':     +1, '*':       -1, 'N2': -1},                        # N2 + * → *N2 (chemical adsorption)
-            {'*NNH':    +1, '*N2':     -1, 'H2': -1/2},                      # *N2 + (H+ + e-) → *NNH
-            {'*NNH2':   +1, '*NNH':    -1, 'H2': -1/2},                      # *NNH + (H+ + e-) → *NNH2
-            {'*N':      +1, 'NH3': +1, '*NNH2': -1, 'H2': -1/2},             # *NNH2 + (H+ + e-) → *N + NH3(g)
-            {'*NH':     +1, '*N':      -1, 'H2': -1/2},                      # *N + (H+ + e-) → *NH
-            {'*NH2':    +1, '*NH':     -1, 'H2': -1/2},                      # *NH + (H+ + e-) → *NH2
-            {'*':       +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2},              # *NH2 + (H+ + e-) → NH3(g) + *
+            {'*N2':     +1, '*':       -1, 'N2': -1, 'e-': 0, 'H+': 0},      # N2 + * → *N2 (chemical adsorption)
+            {'*NNH':    +1, '*N2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *N2 + (H+ + e-) → *NNH
+            {'*NNH2':   +1, '*NNH':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *NNH + (H+ + e-) → *NNH2
+            {'*N':      +1, 'NH3': +1, '*NNH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NNH2 + (H+ + e-) → *N + NH3(g)
+            {'*NH':     +1, '*N':      -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *N + (H+ + e-) → *NH
+            {'*NH2':    +1, '*NH':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *NH + (H+ + e-) → *NH2
+            {'*':       +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(g) + *
         ],
     },
     "alternating": {
@@ -42,14 +48,14 @@ NRR_PATHWAYS = {
         "n_electrons": 6,
         "steps": [
             {},
-            {'*N2':     +1, '*':        -1, 'N2': -1},                       # N2 + * → *N2
-            {'*NNH':    +1, '*N2':      -1, 'H2': -1/2},                     # *N2 + (H+ + e-) → *NNH
-            {'*NHNH':   +1, '*NNH':     -1, 'H2': -1/2},                     # *NNH + (H+ + e-) → *NHNH (H to near N)
-            {'*NHNH2':  +1, '*NHNH':    -1, 'H2': -1/2},                     # *NHNH + (H+ + e-) → *NHNH2
-            {'*N2H4':   +1, '*NHNH2':   -1, 'H2': -1/2},                     # *NHNH2 + (H+ + e-) → *N2H4 (hydrazine)
-            {'*NH2':    +1, 'NH3': +1, '*N2H4': -1, 'H2': -1/2},             # *N2H4 + (H+ + e-) → *NH2 + NH3(g)
-            {'*NH3':    +1, '*NH2':     -1, 'H2': -1/2},                     # *NH2 + (H+ + e-) → *NH3
-            {'*':       +1, 'NH3': +1, '*NH3': -1},                          # *NH3 → NH3(g) + * (chemical desorption)
+            {'*N2':     +1, '*':        -1, 'N2': -1, 'e-': 0, 'H+': 0},     # N2 + * → *N2
+            {'*NNH':    +1, '*N2':      -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *N2 + (H+ + e-) → *NNH
+            {'*NHNH':   +1, '*NNH':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NNH + (H+ + e-) → *NHNH (H to near N)
+            {'*NHNH2':  +1, '*NHNH':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NHNH + (H+ + e-) → *NHNH2
+            {'*N2H4':   +1, '*NHNH2':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NHNH2 + (H+ + e-) → *N2H4 (hydrazine)
+            {'*NH2':    +1, 'NH3': +1, '*N2H4': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *N2H4 + (H+ + e-) → *NH2 + NH3(g)
+            {'*NH3':    +1, '*NH2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NH2 + (H+ + e-) → *NH3
+            {'*':       +1, 'NH3': +1, '*NH3': -1, 'e-': 0, 'H+': 0},        # *NH3 → NH3(g) + * (chemical desorption)
         ],
     },
     "dissociative": {
@@ -57,10 +63,10 @@ NRR_PATHWAYS = {
         "n_electrons": 6,
         "steps": [
             {},
-            {'*N':   +2, '*':    -2, 'N2': -1},                              # N2 + 2* → 2 *N (chemical scission)
-            {'*NH':  +1, '*N':   -1, 'H2': -1/2},                            # *N + (H+ + e-) → *NH
-            {'*NH2': +1, '*NH':  -1, 'H2': -1/2},                            # *NH + (H+ + e-) → *NH2
-            {'*':    +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2},                 # *NH2 + (H+ + e-) → NH3(g) + *
+            {'*N':   +2, '*':    -2, 'N2': -1, 'e-': 0, 'H+': 0},            # N2 + 2* → 2 *N (chemical scission)
+            {'*NH':  +1, '*N':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # *N + (H+ + e-) → *NH
+            {'*NH2': +1, '*NH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # *NH + (H+ + e-) → *NH2
+            {'*':    +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(g) + *
         ],
     },
 }

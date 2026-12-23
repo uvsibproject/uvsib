@@ -33,7 +33,7 @@ from aiida.plugins import WorkflowFactory
 
 from uvsib.db.tables import DBComposition, DBSurface, DBSurfaceMLAdsorbate
 from uvsib.db.utils import query_by_columns, query_structure, merge_row_attributes, update_row
-from uvsib.workchains.utils import get_code, get_model_device
+from uvsib.workchains.utils import get_code, get_model_device, potential_determining_step
 from uvsib.workchains.surface_uncertainty import committee_surfaces, committee_adsorption
 from uvsib.workchains.adsorbates import REACTION_FUNCTIONS
 from uvsib.workchains.ladder import ladder_kind
@@ -488,7 +488,9 @@ class AdsorptionUncertaintyWorkChain(WorkChain):
             candidates, primary, calc_fn, self.ctx.reaction_path,
             force_constant=settings.UNCERTAINTY_FORCE_CONSTANT,
             eta_tolerance=settings.ADSORPTION_UNCERTAINTY_ETA_TOLERANCE,
-            eta_floor=settings.ADSORPTION_UNCERTAINTY_ETA_FLOOR)
+            eta_floor=settings.ADSORPTION_UNCERTAINTY_ETA_FLOOR,
+            pds_fn=lambda dg: potential_determining_step(
+                self.ctx.reaction, self.ctx.reaction_path, dg))
         for fail in result["failed"]:
             self.report(f"candidate {fail['row_id']} under {fail['model']}: {fail['reason']}")
 

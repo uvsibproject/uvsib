@@ -47,7 +47,7 @@ Halder, Sen & Roy, Commun. Chem. 9, 58 (2026), doi:10.1038/s42004-025-01864-w
     Review; equilibrium potentials of the nitrate couples.
 """
 
-from uvsib.workchains.utils import load_zpe, che_overpotential
+from uvsib.workchains.utils import load_zpe, che_overpotential, step_species
 
 _ZPE = load_zpe("noxrr")
 
@@ -55,6 +55,13 @@ _ZPE = load_zpe("noxrr")
 # elementary reaction (products +, reactants -); a consumed (H+ + e-) -> 'H2':
 # -1/2, a released gas product -> +1, a consumed gas reactant -> -1.
 # Steps are summed individually, never differenced (utils.che_overpotential).
+# Every step also states its electron and proton counts, 'e-': n_e and
+# 'H+': n_H (no energy; n_e == 0 marks a chemical step). Only steps with
+# n_e > 0 set the limiting potential, each as dG / n_e; chemical steps are
+# reported next to eta (utils.che_step_analysis).
+# The nitrate-consuming first step, NO3- + 2 H+ + e- -> *NO2 + H2O, takes two
+# protons but one electron ('e-': 1, 'H+': 2); its energy uses a neutral NO3
+# radical and 'H2': -1, and the pin (pin_step=0) closes it.
 #
 # No pathway releases oxygen as a gas. Where an N-O bond is cut on the surface
 # (no_dissociative, no_to_n2o, no2_to_no) the oxygen stays adsorbed as *O and
@@ -72,11 +79,11 @@ NOXRR_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*NO': +1, '*':   -1, 'NO': -1},                   # NO + * → *NO
-            {'*N':  +1, '*O':  +1, '*NO': -1, '*': -1},         # *NO + * → *N + *O  (N-O scission)
-            {'*OH': +1, '*O':  -1, 'H2': -1/2},                 # *O + (H+ + e-) → *OH
-            {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2},      # *OH + (H+ + e-) → H2O + *
-            {'N2': +1/2, '*':  +1, '*N': -1},                   # *N → 1/2 N2(g) + *  (N + N association, per N)
+            {'*NO': +1, '*':   -1, 'NO': -1, 'e-': 0, 'H+': 0}, # NO + * → *NO
+            {'*N':  +1, '*O':  +1, '*NO': -1, '*': -1, 'e-': 0, 'H+': 0}, # *NO + * → *N + *O  (N-O scission)
+            {'*OH': +1, '*O':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *O + (H+ + e-) → *OH
+            {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OH + (H+ + e-) → H2O + *
+            {'N2': +1/2, '*':  +1, '*N': -1, 'e-': 0, 'H+': 0}, # *N → 1/2 N2(g) + *  (N + N association, per N)
         ],
     },
     "no_to_nh3_noh": {
@@ -84,13 +91,13 @@ NOXRR_PATHWAYS = {
         "n_electrons": 5,                # NO + 5(H+ + e-) → NH3 + H2O
         "steps": [
             {},
-            {'*NO':   +1, '*':   -1, 'NO': -1},                 # NO + * → *NO
-            {'*NOH':  +1, '*NO': -1, 'H2': -1/2},               # *NO + (H+ + e-) → *NOH
-            {'*N':    +1, 'H2O': +1, '*NOH': -1, 'H2': -1/2},   # *NOH + (H+ + e-) → *N + H2O
-            {'*NH':   +1, '*N':  -1, 'H2': -1/2},               # *N  + (H+ + e-) → *NH
-            {'*NH2':  +1, '*NH': -1, 'H2': -1/2},               # *NH + (H+ + e-) → *NH2
-            {'*NH3':  +1, '*NH2': -1, 'H2': -1/2},              # *NH2 + (H+ + e-) → *NH3
-            {'*':     +1, 'NH3': +1, '*NH3': -1},               # *NH3 → NH3(g) + *
+            {'*NO':   +1, '*':   -1, 'NO': -1, 'e-': 0, 'H+': 0}, # NO + * → *NO
+            {'*NOH':  +1, '*NO': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NO + (H+ + e-) → *NOH
+            {'*N':    +1, 'H2O': +1, '*NOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NOH + (H+ + e-) → *N + H2O
+            {'*NH':   +1, '*N':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *N  + (H+ + e-) → *NH
+            {'*NH2':  +1, '*NH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH + (H+ + e-) → *NH2
+            {'*NH3':  +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → *NH3
+            {'*':     +1, 'NH3': +1, '*NH3': -1, 'e-': 0, 'H+': 0}, # *NH3 → NH3(g) + *
         ],
     },
     "no_to_nh3_nhoh": {
@@ -98,13 +105,13 @@ NOXRR_PATHWAYS = {
         "n_electrons": 5,                # NO + 5(H+ + e-) → NH3 + H2O
         "steps": [
             {},
-            {'*NO':    +1, '*':   -1, 'NO': -1},                # NO + * → *NO
-            {'*NOH':   +1, '*NO': -1, 'H2': -1/2},              # *NO + (H+ + e-) → *NOH
-            {'*NHOH':  +1, '*NOH': -1, 'H2': -1/2},             # *NOH + (H+ + e-) → *NHOH
-            {'*NH2OH': +1, '*NHOH': -1, 'H2': -1/2},            # *NHOH + (H+ + e-) → *NH2OH (hydroxylamine)
-            {'*NH2':   +1, 'H2O': +1, '*NH2OH': -1, 'H2': -1/2}, # *NH2OH + (H+ + e-) → *NH2 + H2O (late N-O cleavage)
-            {'*NH3':   +1, '*NH2': -1, 'H2': -1/2},             # *NH2 + (H+ + e-) → *NH3
-            {'*':      +1, 'NH3': +1, '*NH3': -1},              # *NH3 → NH3(g) + * (chemical desorption)
+            {'*NO':    +1, '*':   -1, 'NO': -1, 'e-': 0, 'H+': 0}, # NO + * → *NO
+            {'*NOH':   +1, '*NO': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NO + (H+ + e-) → *NOH
+            {'*NHOH':  +1, '*NOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NOH + (H+ + e-) → *NHOH
+            {'*NH2OH': +1, '*NHOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NHOH + (H+ + e-) → *NH2OH (hydroxylamine)
+            {'*NH2':   +1, 'H2O': +1, '*NH2OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2OH + (H+ + e-) → *NH2 + H2O (late N-O cleavage)
+            {'*NH3':   +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → *NH3
+            {'*':      +1, 'NH3': +1, '*NH3': -1, 'e-': 0, 'H+': 0}, # *NH3 → NH3(g) + * (chemical desorption)
         ],
     },
     "no_to_n2o": {
@@ -113,12 +120,12 @@ NOXRR_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*NO':   +2, '*':  -2, 'NO': -2},                  # 2 NO + 2 * → 2 *NO
-            {'*N2O2': +1, '*':  +1, '*NO': -2},                 # 2 *NO → *N2O2 + *  (cis-dimer, frees a site)
-            {'*N2O':  +1, '*O': +1, '*N2O2': -1, '*': -1},      # *N2O2 + * → *N2O + *O  (N-O scission of the dimer)
-            {'*OH':   +1, '*O': -1, 'H2': -1/2},                # *O + (H+ + e-) → *OH
-            {'*':     +1, 'H2O': +1, '*OH': -1, 'H2': -1/2},    # *OH + (H+ + e-) → H2O + *
-            {'*':     +1, 'N2O': +1, '*N2O': -1},               # *N2O → N2O(g) + *
+            {'*NO':   +2, '*':  -2, 'NO': -2, 'e-': 0, 'H+': 0}, # 2 NO + 2 * → 2 *NO
+            {'*N2O2': +1, '*':  +1, '*NO': -2, 'e-': 0, 'H+': 0}, # 2 *NO → *N2O2 + *  (cis-dimer, frees a site)
+            {'*N2O':  +1, '*O': +1, '*N2O2': -1, '*': -1, 'e-': 0, 'H+': 0}, # *N2O2 + * → *N2O + *O  (N-O scission of the dimer)
+            {'*OH':   +1, '*O': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *O + (H+ + e-) → *OH
+            {'*':     +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OH + (H+ + e-) → H2O + *
+            {'*':     +1, 'N2O': +1, '*N2O': -1, 'e-': 0, 'H+': 0}, # *N2O → N2O(g) + *
         ],
     },
     "no2_to_no": {
@@ -126,10 +133,10 @@ NOXRR_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*NO': +1, '*O': +1, '*': -2, 'NO2': -1},          # NO2 + 2 * → *NO + *O  (N-O scission)
-            {'*OH': +1, '*O':  -1, 'H2': -1/2},                 # *O + (H+ + e-) → *OH
-            {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2},      # *OH + (H+ + e-) → H2O + *
-            {'*':   +1, 'NO':  +1, '*NO': -1},                  # *NO → NO(g) + *
+            {'*NO': +1, '*O': +1, '*': -2, 'NO2': -1, 'e-': 0, 'H+': 0}, # NO2 + 2 * → *NO + *O  (N-O scission)
+            {'*OH': +1, '*O':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *O + (H+ + e-) → *OH
+            {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OH + (H+ + e-) → H2O + *
+            {'*':   +1, 'NO':  +1, '*NO': -1, 'e-': 0, 'H+': 0}, # *NO → NO(g) + *
         ],
     },
     "no3_to_nh3": {
@@ -155,14 +162,14 @@ NOXRR_PATHWAYS = {
         "pin_step": 0,
         "steps": [
             {},
-            {'*NO2': +1, 'H2O': +1, '*': -1, 'NO3': -1, 'H2': -1.0},  # NO3- + 2 H+ + e- → *NO2 + H2O (closed by the pin)
-            {'*NO':  +1, 'H2O': +1, '*NO2': -1, 'H2': -1.0},          # *NO2 + 2(H+ + e-) → *NO + H2O (2 e-)
-            {'*NOH': +1, '*NO':  -1, 'H2': -1/2},
-            {'*N':   +1, 'H2O': +1, '*NOH': -1, 'H2': -1/2},
-            {'*NH':  +1, '*N':   -1, 'H2': -1/2},
-            {'*NH2': +1, '*NH':  -1, 'H2': -1/2},
-            {'*NH3': +1, '*NH2': -1, 'H2': -1/2},
-            {'*':    +1, 'NH3': +1, '*NH3': -1},
+            {'*NO2': +1, 'H2O': +1, '*': -1, 'NO3': -1, 'H2': -1.0, 'e-': 1, 'H+': 2}, # NO3- + 2 H+ + e- → *NO2 + H2O (closed by the pin)
+            {'*NO':  +1, 'H2O': +1, '*NO2': -1, 'H2': -1.0, 'e-': 2, 'H+': 2}, # *NO2 + 2(H+ + e-) → *NO + H2O (2 e-)
+            {'*NOH': +1, '*NO':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*N':   +1, 'H2O': +1, '*NOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*NH':  +1, '*N':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*NH2': +1, '*NH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
+            {'*':    +1, 'NH3': +1, '*NH3': -1, 'e-': 0, 'H+': 0},
         ],
     },
     "no3_to_n2": {
@@ -193,11 +200,11 @@ NOXRR_PATHWAYS = {
         "pin_step": 0,
         "steps": [
             {},
-            {'*NO2': +1, 'H2O': +1, '*': -1, 'NO3': -1, 'H2': -1.0},  # NO3- + 2 H+ + e- → *NO2 + H2O (closed by the pin)
-            {'*NO':  +1, 'H2O': +1, '*NO2': -1, 'H2': -1.0},          # *NO2 + 2(H+ + e-) → *NO + H2O (2 e-)
-            {'*NOH': +1, '*NO':  -1, 'H2': -1/2},                     # *NO + (H+ + e-) → *NOH
-            {'*N':   +1, 'H2O': +1, '*NOH': -1, 'H2': -1/2},          # *NOH + (H+ + e-) → *N + H2O (N-O cleaved, O leaves as water)
-            {'N2': +1/2, '*':   +1, '*N':   -1},                      # *N → 1/2 N2(g) + *  (N-N coupling, per N)
+            {'*NO2': +1, 'H2O': +1, '*': -1, 'NO3': -1, 'H2': -1.0, 'e-': 1, 'H+': 2}, # NO3- + 2 H+ + e- → *NO2 + H2O (closed by the pin)
+            {'*NO':  +1, 'H2O': +1, '*NO2': -1, 'H2': -1.0, 'e-': 2, 'H+': 2}, # *NO2 + 2(H+ + e-) → *NO + H2O (2 e-)
+            {'*NOH': +1, '*NO':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NO + (H+ + e-) → *NOH
+            {'*N':   +1, 'H2O': +1, '*NOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NOH + (H+ + e-) → *N + H2O (N-O cleaved, O leaves as water)
+            {'N2': +1/2, '*':   +1, '*N':   -1, 'e-': 0, 'H+': 0},    # *N → 1/2 N2(g) + *  (N-N coupling, per N)
         ],
     },
 }
@@ -312,7 +319,7 @@ def nitrate_adsorption_descriptor(adsorption_energies, pathway_name, overpotenti
 
     # *NO3 + 2 (H+ + e-) -> *NO2 + H2O: the first step without the bare site
     # and the nitrate it consumes, starting from adsorbed nitrate instead
-    reduction = {q: c for q, c in first.items() if q not in ('*', 'NO3')}
+    reduction = {q: c for q, c in step_species(first).items() if q not in ('*', 'NO3')}
     reduction['*NO3'] = -1
     dg_reduction = sum((adsorption_energies[q] + _ZPE[q]) * c for q, c in reduction.items())
 

@@ -25,17 +25,23 @@ G_ORR_TOTAL = 4.92  # eV
 # elementary reaction (products +, reactants -); consumed (H+ + e-) -> 'H2':
 # -1/2, released H2O / H2O2 -> +1, consumed O2 -> -1. Steps are summed
 # individually, never differenced (utils.che_overpotential).
+# Every step also states its electron and proton counts, 'e-': n_e and
+# 'H+': n_H (no energy; n_e == 0 marks a chemical step). Only steps with
+# n_e > 0 set the limiting potential, each as dG / n_e; chemical steps are
+# reported next to eta (utils.che_step_analysis).
+# KNOWN GAP: '4e_dissociative' turns only ONE of the two *O into water, so its
+# steps transfer 2 e-, not the 4 of n_electrons (the cycle does not close yet).
 ORR_PATHWAYS = {
     "4e_associative": {
         "equilibrium_potential": 1.23,   # V vs RHE (O2/H2O 4e- equilibrium)
         "n_electrons": 4,
         "steps": [
             {},
-            {'*O2':     +1, '*':       -1, 'O2': -1},                         # O2 + * → *O2 (chemical adsorption)
-            {'*OOH':    +1, '*O2':     -1, 'H2': -1/2},                       # *O2 + (H+ + e-) → *OOH
-            {'*O':      +1, 'H2O': +1, '*OOH': -1, 'H2': -1/2},               # *OOH + (H+ + e-) → *O + H2O
-            {'*OH':     +1, '*O':      -1, 'H2': -1/2},                       # *O + (H+ + e-) → *OH
-            {'*':       +1, 'H2O': +1, '*OH': -1, 'H2': -1/2},                # *OH + (H+ + e-) → H2O + *
+            {'*O2':     +1, '*':       -1, 'O2': -1, 'e-': 0, 'H+': 0},       # O2 + * → *O2 (chemical adsorption)
+            {'*OOH':    +1, '*O2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},     # *O2 + (H+ + e-) → *OOH
+            {'*O':      +1, 'H2O': +1, '*OOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OOH + (H+ + e-) → *O + H2O
+            {'*OH':     +1, '*O':      -1, 'H2': -1/2, 'e-': 1, 'H+': 1},     # *O + (H+ + e-) → *OH
+            {'*':       +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OH + (H+ + e-) → H2O + *
         ],
     },
     "4e_dissociative": {
@@ -43,9 +49,9 @@ ORR_PATHWAYS = {
         "n_electrons": 4,
         "steps": [
             {},
-            {'*O':  +2, '*':   -2, 'O2': -1},                                 # O2 + 2* → 2 *O (2-site dissociation)
-            {'*OH': +1, '*O':  -1, 'H2': -1/2},                               # *O + (H+ + e-) → *OH
-            {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2},                    # *OH + (H+ + e-) → H2O + *
+            {'*O':  +2, '*':   -2, 'O2': -1, 'e-': 0, 'H+': 0},               # O2 + 2* → 2 *O (2-site dissociation)
+            {'*OH': +1, '*O':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},             # *O + (H+ + e-) → *OH
+            {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1},  # *OH + (H+ + e-) → H2O + *
         ],
     },
     "2e_to_h2o2": {
@@ -53,9 +59,9 @@ ORR_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*O2':     +1, '*':       -1, 'O2': -1},                         # O2 + * → *O2
-            {'*OOH':    +1, '*O2':     -1, 'H2': -1/2},                       # *O2 + (H+ + e-) → *OOH
-            {'*':       +1, 'H2O2': +1, '*OOH': -1, 'H2': -1/2},              # *OOH + (H+ + e-) → H2O2(aq) + *
+            {'*O2':     +1, '*':       -1, 'O2': -1, 'e-': 0, 'H+': 0},       # O2 + * → *O2
+            {'*OOH':    +1, '*O2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},     # *O2 + (H+ + e-) → *OOH
+            {'*':       +1, 'H2O2': +1, '*OOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OOH + (H+ + e-) → H2O2(aq) + *
         ],
     },
 }

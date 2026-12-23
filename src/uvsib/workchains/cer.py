@@ -32,6 +32,10 @@ _ZPE = load_zpe("cer")
 # so a step that consumes Cl- carries 'Cl2': -1/2 and one that releases a Cl2
 # molecule carries +1/2 (net of the consumed Cl-). Steps are summed
 # individually, never differenced (utils.che_overpotential).
+# Electron / proton counts: every step is one electron and no proton
+# ('e-': 1, 'H+': 0); the per-*Cl desorption of volmer / volmer_tafel is
+# counted as one electron (Heyrovsky convention), as in her.py, so eta stays
+# |dG_Cl*|.
 #
 # Overpotential is taken vs the Cl-/Cl2 reference itself, where the equilibrium
 # offset is 0 (the 1.36 V below is only the Cl-/Cl2 potential vs SHE, used for
@@ -45,8 +49,8 @@ CER_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*Cl': +1, '*':   -1, 'Cl2': -1/2},                            # Volmer: * + Cl- → *Cl (+ e-)
-            {'*':   +1, '*Cl': -1, 'Cl2': +1/2},                            # Desorption (per *Cl, Tafel or Heyrovsky): *Cl → 1/2 Cl2(g) + *
+            {'*Cl': +1, '*':   -1, 'Cl2': -1/2, 'e-': 1, 'H+': 0},          # Volmer: * + Cl- → *Cl (+ e-)
+            {'*':   +1, '*Cl': -1, 'Cl2': +1/2, 'e-': 1, 'H+': 0},          # Desorption (per *Cl, Tafel or Heyrovsky): *Cl → 1/2 Cl2(g) + *
         ],
     },
     "volmer_tafel": {
@@ -54,8 +58,8 @@ CER_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*Cl': +1, '*':   -1, 'Cl2': -1/2},                            # Volmer: * + Cl- → *Cl (+ e-)
-            {'*':   +1, '*Cl': -1, 'Cl2': +1/2},                            # Tafel (per *Cl): *Cl → 1/2 Cl2(g) + *
+            {'*Cl': +1, '*':   -1, 'Cl2': -1/2, 'e-': 1, 'H+': 0},          # Volmer: * + Cl- → *Cl (+ e-)
+            {'*':   +1, '*Cl': -1, 'Cl2': +1/2, 'e-': 1, 'H+': 0},          # Tafel (per *Cl): *Cl → 1/2 Cl2(g) + *
         ],
     },
     "volmer_heyrovsky": {
@@ -63,8 +67,8 @@ CER_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*Cl': +1, '*':   -1, 'Cl2': -1/2},                            # Volmer: * + Cl- → *Cl (+ e-)
-            {'*':   +1, '*Cl': -1, 'Cl2': +1/2},                            # Heyrovsky: *Cl + Cl- → Cl2(g) + * (+ e-)
+            {'*Cl': +1, '*':   -1, 'Cl2': -1/2, 'e-': 1, 'H+': 0},          # Volmer: * + Cl- → *Cl (+ e-)
+            {'*':   +1, '*Cl': -1, 'Cl2': +1/2, 'e-': 1, 'H+': 0},          # Heyrovsky: *Cl + Cl- → Cl2(g) + * (+ e-)
         ],
     },
     "krishtalik": {
@@ -72,8 +76,8 @@ CER_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*OCl': +1, '*O':   -1, 'Cl2': -1/2},                          # *O + Cl- → *OCl (+ e-)
-            {'*O':   +1, '*OCl': -1, 'Cl2': +1/2},                          # *OCl + Cl- → Cl2(g) + *O (+ e-)
+            {'*OCl': +1, '*O':   -1, 'Cl2': -1/2, 'e-': 1, 'H+': 0},        # *O + Cl- → *OCl (+ e-)
+            {'*O':   +1, '*OCl': -1, 'Cl2': +1/2, 'e-': 1, 'H+': 0},        # *OCl + Cl- → Cl2(g) + *O (+ e-)
         ],
     },
 }

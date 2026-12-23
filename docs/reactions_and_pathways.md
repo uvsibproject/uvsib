@@ -342,6 +342,25 @@ convention as `co2rr.py` (positive = product, negative = reactant; each
 electrochemical step adds `H2: +1/2` for proton-coupled chemistry or
 `Cl2: +1/2` for CER's chloride-coupled chemistry).
 
+Every step also states its electron and proton counts explicitly,
+`'e-': n_e, 'H+': n_H` (no energy). A step with `n_e = 0` is a **chemical
+step** (adsorption, bond scission, coupling, desorption): the electrode
+potential does not change it. The overpotential comes from the
+electrochemical steps only, each divided by its electron count
+(`utils.che_step_analysis`):
+
+- reduction: `U_L = min_i(-ΔG_i / n_i)`, `η = U_eq - U_L`
+- oxidation: `U_L = max_i(ΔG_i / n_i)`, `η = U_L - U_eq`
+
+With one electron per step this is the familiar `max ΔG_i`. Chemical steps
+never set η, but an uphill one can stall the cycle at any potential; each
+stored row reports it under `attributes["descriptors"]["steps"]`
+(`pds`, `U_L`, `n_e`, `dG_per_e`, `chemical_steps`, `max_chemical_dG`,
+`max_chemical_step`). For pinned pathways (CO2RR, NOXRR) the `'e-'` counts
+must add up to `n_electrons`, which is checked. HER and CER count their
+desorption step as one electron in every pathway (Heyrovsky convention), so
+η stays `|ΔG_H*|` / `|ΔG_Cl*|`.
+
 ---
 
 # Nano particles

@@ -782,11 +782,13 @@ def _require_matplotlib():
 
 
 def plot_free_energy_diagram(dg_cumulative, labels=None, equilibrium_potential=None,
-                              title=None, ax=None, committee=None):
+                              title=None, ax=None, committee=None, pds_index=None):
     """Staircase free-energy diagram for one candidate's ``dG_cumulative``
     (the same values AdsorbatesWorkChain derived eta from). The
-    potential-determining step -- the single largest rise, which sets eta -- is
-    highlighted in red. ``committee`` ({model: dG_cumulative}, from the
+    potential-determining step, which sets eta, is highlighted in red: pass its
+    ``pds_index`` (``utils.potential_determining_step``, which skips chemical
+    steps and divides by the electron count); without it the single largest
+    rise is taken, which is right only when every step is one electron. ``committee`` ({model: dG_cumulative}, from the
     adsorption uncertainty analysis) overlays each committee MLIP's diagram as
     thin lines."""
     plt = _require_matplotlib()
@@ -796,7 +798,8 @@ def plot_free_energy_diagram(dg_cumulative, labels=None, equilibrium_potential=N
     if labels is None:
         labels = [str(i) for i in range(n)]
     step_deltas = [dg_cumulative[i + 1] - dg_cumulative[i] for i in range(n - 1)]
-    pds_index = max(range(len(step_deltas)), key=lambda i: step_deltas[i]) if step_deltas else None
+    if pds_index is None and step_deltas:
+        pds_index = max(range(len(step_deltas)), key=lambda i: step_deltas[i])
 
     own_fig = ax is None
     if own_fig:
@@ -1134,10 +1137,12 @@ def plot_surface_fed(surface, reaction, reaction_path, ax=None):
             eta_bit = f"{best['eta']:.2f} ± {unc['eta_std']:.2f} V"
         site_bit = ("most stable sites" if best.get("ladder") == LADDER_MOST_STABLE
                     else f"site={best['site_type']}")
+        from uvsib.workchains.utils import potential_determining_step
         plot_free_energy_diagram(
             best["dG_cumulative"], labels=labels,
             title=f"{miller}  {site_bit}, eta={eta_bit}{coverage_bit}",
             ax=ax, committee=committee,
+            pds_index=potential_determining_step(reaction, reaction_path, best.get("dG_steps")),
         )
 
     if own_fig:
