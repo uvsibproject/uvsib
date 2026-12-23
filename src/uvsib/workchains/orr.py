@@ -59,13 +59,20 @@ ORR_PATHWAYS = {
         ],
     },
     "2e_to_h2o2": {
-        "equilibrium_potential": 0.70,   # V vs RHE (O2/H2O2 2e- equilibrium)
+        # Pinned: O2 + 2 (H+ + e-) -> H2O2(aq) = -2 x 0.70 eV closes the H2O2
+        # release step. O2 is derived from H2O (below), so the only gas
+        # reference left uncorrected is H2O2: the pin replaces the computed
+        # gas-phase H2O2 by the experimental aqueous one, the usual choice for
+        # the 2e- route (Siahrostami et al. 2013, Kulkarni et al. 2018). The
+        # release step then depends on *OOH (and O2), not on E(H2O2).
+        "equilibrium_potential": 0.70,   # V vs RHE (O2/H2O2(aq) 2e- equilibrium)
         "n_electrons": 2,
+        "pin_total": True,
         "steps": [
             {},
             {'*O2':     +1, '*':       -1, 'O2': -1, 'e-': 0, 'H+': 0},       # O2 + * → *O2
             {'*OOH':    +1, '*O2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},     # *O2 + (H+ + e-) → *OOH
-            {'*':       +1, 'H2O2': +1, '*OOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OOH + (H+ + e-) → H2O2(aq) + *
+            {'*':       +1, 'H2O2': +1, '*OOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OOH + (H+ + e-) → H2O2(aq) + * (closed by the pin)
         ],
     },
 }
@@ -115,12 +122,15 @@ def calculate_orr_overpotential(adsorption_energies, pathway_name):
     if 'H2O' in energies:
         # O2 is poorly described by PBE-level models: derive it from
         # O2 + 2 H2 -> 2 H2O (-4.92 eV) instead of using its computed energy.
-        # The 2e- route has no H2O reference and keeps the computed O2.
+        # Every ORR route transfers protons, so the job computes H2O for all
+        # three and O2 is derived for each; only an energy set without H2O
+        # falls back to the computed O2.
         energies['O2'] = (2 * (energies['H2O'] + _ZPE['H2O'])
                           - 2 * (energies['H2'] + _ZPE['H2'])
                           + G_ORR_TOTAL - _ZPE['O2'])
     return che_overpotential(
         pathway["steps"], energies, _ZPE,
         pathway["equilibrium_potential"], reduction=True,
-        n_electrons=pathway["n_electrons"],   # checked against the steps, not pinned
+        n_electrons=pathway["n_electrons"],   # checked against the steps
+        pin_total=pathway.get("pin_total", False),   # only 2e_to_h2o2 (H2O2 release)
     )

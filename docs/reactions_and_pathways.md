@@ -86,8 +86,8 @@ Pathways implemented
 - ``'no_to_nh3_nhoh'``  : NO → \*NO → \*NOH → \*NHOH → \*NH₂OH → \*NH₂ → \*NH₃ → NH₃   (Cu, hydroxylamine route)
 - ``'no_to_n2o'``       : 2 NO → 2 \*NO → \*N₂O₂ → \*N₂O + \*O → N₂O(g); \*O → \*OH → H₂O   (Pt, Pd)
 - ``'no2_to_no'``       : NO₂ → \*NO + \*O → NO(g); \*O → \*OH → H₂O   (prereduction step)
-- ``'no3_to_nh3'``      : NO₃⁻ → \*NO₂ → \*NO → \*NOH → \*N → \*NH → \*NH₂ → \*NH₃ → NH₃   (eNO3RR, Cu)
-- ``'no3_to_n2'``       : NO₃⁻ → \*NO₂ → \*NO → \*NOH → \*N → ½ N₂   (eNO3RR, Ru)
+- ``'no3_to_nh3'``      : NO₃⁻ → \*NO₃ → \*NO₂ → \*NO → \*NOH → \*N → \*NH → \*NH₂ → \*NH₃ → NH₃   (eNO3RR, Cu)
+- ``'no3_to_n2'``       : NO₃⁻ → \*NO₃ → \*NO₂ → \*NO → \*NOH → \*N → ½ N₂   (eNO3RR, Ru)
 
 Oxygen split off in an N–O scission stays on the surface as \*O and leaves as
 water through two (H⁺ + e⁻). No pathway releases oxygen as a gas.
@@ -99,18 +99,20 @@ middle steps of ``'no_dissociative'``.
 
 Descriptor
 ----------
-For the two nitrate pathways the nitrate adsorption free energy,
-NO₃⁻ + \* → \*NO₃ + e⁻, is stored with every row under
+For the two nitrate pathways the first step is the nitrate adsorption,
+NO₃⁻ + \* → \*NO₃ + e⁻. The thermodynamic pin closes it (NO₃⁻ is represented
+by a neutral NO₃ radical), and its free energy is stored with every row under
 ``attributes["descriptors"]["nitrate_adsorption"]`` with the keys ``dG_0V``,
-``U_L``, ``dG_at_U_L`` and ``dE_vs_NO3``. It is not a step and never enters η:
-it releases an electron, ΔG(U) = ΔG(0 V) − eU, so a more negative potential
-works against it (Liu 2019, Wang 2020, Wang 2022). See
+``U_L``, ``dG_at_U_L`` and ``dE_vs_NO3``. It never enters η: it releases an
+electron (``'e-': -1``), ΔG(U) = ΔG(0 V) − eU, so a more negative potential
+works against it (Liu 2019, Wang 2020, Wang 2022). The first reduction,
+\*NO₃ + 2(H⁺ + e⁻) → \*NO₂ + H₂O, is computed from the energies. See
 ``nitrate_adsorption_descriptor`` in ``workchains/noxrr.py``.
 
 Sources of the implementation
 -----------------------------
 - J.-X. Liu, D. Richards, N. Singh, B. R. Goldsmith, *ACS Catal.* **9**, 7052–7064 (2019), doi:10.1021/acscatal.9b02179 — Direct mechanism on stepped metals: N–O scission that leaves \*O on the surface, \*O removed as water, N + N association, N₂O from two NO\*; nitrate adsorption with ΔG(U) = ΔG − eU. Used in: no_dissociative, no_to_n2o, no2_to_no, the last step of no3_to_n2, the nitrate adsorption descriptor.
-- Y. Wang, A. Xu, Z. Wang et al., *J. Am. Chem. Soc.* **142**, 5702–5708 (2020), doi:10.1021/jacs.9b13347 — Ladder NO₃⁻ → \*NO₃ → \*NO₂ → \*NO → \*N → \*NH → \*NH₂ → \*NH₃ with two-electron deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14. Used in: the first two steps of no3_to_nh3 and no3_to_n2, the nitrate adsorption descriptor.
+- Y. Wang, A. Xu, Z. Wang et al., *J. Am. Chem. Soc.* **142**, 5702–5708 (2020), doi:10.1021/jacs.9b13347 — Ladder NO₃⁻ → \*NO₃ → \*NO₂ → \*NO → \*N → \*NH → \*NH₂ → \*NH₃ with two-electron deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14. Used in: the first three steps of no3_to_nh3 and no3_to_n2 (nitrate adsorption, *NO₃ → *NO₂, *NO₂ → *NO), the nitrate adsorption descriptor.
 - S. Wang, H. Gao, L. Li et al., *Nano Energy* **100**, 107517 (2022), doi:10.1016/j.nanoen.2022.107517 — N-end route \*NO → \*NOH → \*N → \*NH → \*NH₂ → \*NH₃ → NH₃(g); nitrate adsorption as a screening criterion. Used in: no_to_nh3_noh, the tail of no3_to_nh3, the N–O cut of no3_to_n2, the nitrate adsorption descriptor.
 - Z. Yu, M. Gu, Y. Wang, H. Li, Y. Chen, L. Wei, *Adv. Energy Sustain. Res.* **5**, 2300284 (2024), doi:10.1002/aesr.202300284 — N-end route (eqs 13–17) and hydroxylamine route (eqs 18–20). Used in: no_to_nh3_noh, no_to_nh3_nhoh.
 - F.-Y. Chen, Z.-Y. Wu, S. Gupta et al., *Nat. Nanotechnol.* **17**, 759–767 (2022), doi:10.1038/s41565-022-01121-4 — Deoxygenation that leaves O\* on the surface, removed as OH⁻ at pH 14; 0.69 V vs RHE for NO₃⁻/NH₃. Used in: the oxygen handling of the scission routes, the potential of no3_to_nh3.
@@ -165,6 +167,11 @@ Pathways implemented
 - ``'4e_associative'``  : O₂ → \*O₂ → \*OOH → \*O → \*OH → H₂O          (Pt, Pd, Pt₃Ni)
 - ``'4e_dissociative'`` : O₂ → 2 \*O → 2 \*OH → 2 H₂O, both \*O reduced    (Pt(111) at low T)
 - ``'2e_to_h2o2'``      : O₂ → \*O₂ → \*OOH → H₂O₂(aq)                  (Au, Hg, Co–N₄, Fe–N₄)
+
+O₂ is derived from water in all three routes (O₂ + 2 H₂ → 2 H₂O, −4.92 eV).
+``'2e_to_h2o2'`` is also pinned to O₂ + 2(H⁺ + e⁻) → H₂O₂(aq) = −2 × 0.70 eV,
+closing the H₂O₂ release step: the experimental aqueous H₂O₂ replaces the
+computed gas molecule.
 
 References
 ----------
@@ -361,10 +368,13 @@ electrochemical steps only, each divided by its electron count
 - oxidation: `U_L = max_i(ΔG_i / n_i)`, `η = U_L - U_eq`
 
 With one electron per step this is the familiar `max ΔG_i`. Chemical steps
-never set η, but an uphill one can stall the cycle at any potential; each
-stored row reports it under `attributes["descriptors"]["steps"]`
+never set η, but an uphill one can stall the cycle at any potential. A step
+with `n_e < 0` is a **counter-current step**: it releases an electron in a
+reduction (the nitrate adsorption NO₃⁻ + \* → \*NO₃ + e⁻), so driving the
+reduction harder makes it more uphill, and it never sets η either. Each stored
+row reports them under `attributes["descriptors"]["steps"]`
 (`pds`, `U_L`, `n_e`, `dG_per_e`, `chemical_steps`, `max_chemical_dG`,
-`max_chemical_step`). For CO2RR, NOXRR, ORR and NRR the `'e-'` counts must add
+`max_chemical_step`, `counter_steps`, `counter_dG_at_U_L`). For CO2RR, NOXRR, ORR and NRR the signed `'e-'` counts must add
 up to `n_electrons`, which is checked (a cycle that does not close is
 refused). HER and CER count their
 desorption step as one electron in every pathway (Heyrovsky convention), so

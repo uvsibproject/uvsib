@@ -1586,7 +1586,9 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
                 reactant="NO3", product="NO2",
                 step_type="electrochemical", electrons=-1, protons=2,
                 released=["H2O"],
-                notes="NO3- + 2 H+ + e- → *NO2 + H2O; first reduction, often fast on Cu",
+                notes="NO3- + 2 H+ + e- → *NO2 + H2O; first reduction, often fast on Cu. "
+                      "workchains/noxrr.py splits it into NO3- + * → *NO3 + e- (pinned) "
+                      "and *NO3 + 2(H+ + e-) → *NO2 + H2O",
             ),
             ReactionStep(
                 reactant="NO2", product="NO",
@@ -1624,7 +1626,8 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
     ))
 
     # 7 ── eNO3RR: NO₃⁻ → N₂ (N–O cleaved through *NOH, then N–N coupling; per N)
-    #      steps mirror NOXRR_PATHWAYS["no3_to_n2"] in workchains/noxrr.py one-to-one
+    #      steps mirror NOXRR_PATHWAYS["no3_to_n2"] in workchains/noxrr.py, except that
+    #      noxrr.py splits the first one into nitrate adsorption + *NO3 -> *NO2
     _reg(ReactionPathway(
         name="no3_to_n2",
         description="Electrochemical NO₃⁻ reduction to N₂ via NOH route and N–N coupling",

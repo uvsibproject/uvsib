@@ -55,14 +55,19 @@ def step_species(step):
 
 def step_counts(step):
     """``(n_e, n_H)`` of one pathway step: electrons and protons transferred in
-    that elementary reaction (both >= 0). Every non-empty step must state both
-    explicitly; a step with ``n_e == 0`` is a chemical step."""
+    that elementary reaction. Every non-empty step must state both explicitly.
+
+    ``n_e`` counts electrons in the direction of the pathway (consumed in a
+    reduction, released in an oxidation): ``n_e > 0`` electrochemical step,
+    ``n_e == 0`` chemical step, ``n_e < 0`` counter-current step, which
+    transfers electrons AGAINST the pathway (e.g. NO3- + * -> *NO3 + e- in a
+    reduction). ``n_H >= 0``."""
     try:
         n_e, n_h = step[ELECTRONS], step[PROTONS]
     except KeyError as missing:
         raise ValueError(f"pathway step {step} does not state its {missing.args[0]!r} count") from None
-    if n_e < 0 or n_h < 0:
-        raise ValueError(f"pathway step {step} has a negative electron or proton count")
+    if n_h < 0:
+        raise ValueError(f"pathway step {step} has a negative proton count")
     return n_e, n_h
 
 
@@ -84,6 +89,12 @@ def che_step_analysis(steps, dg_steps, reduction=True):
     an overpotential, but an uphill one can still stall the cycle, so it is
     reported here (``max_chemical_dG``) instead of being dropped.
 
+    A counter-current step (``n_e < 0``) moves electrons against the pathway,
+    so driving the pathway harder makes it MORE uphill: it can never be the
+    step the potential is tuned to. It is reported with its free energy at
+    the limiting potential, ``dG(U_L) = dG(0) + n_e e U_L`` (reduction) or
+    ``dG(0) - n_e e U_L`` (oxidation); positive means it does not run at U_L.
+
     Returns a JSON-serialisable dict:
 
         ``pds``                index of the potential-determining step
@@ -94,21 +105,25 @@ def che_step_analysis(steps, dg_steps, reduction=True):
         ``chemical_steps``     indices of the chemical steps
         ``max_chemical_dG``    largest chemical-step dG (eV), None if none
         ``max_chemical_step``  its index, None if none
+        ``counter_steps``      indices of the counter-current steps
+        ``counter_dG_at_U_L``  their dG at U_L (eV), same order
     """
     real = [s for s in steps if s]
     if len(real) != len(dg_steps):
         raise ValueError(f"{len(real)} pathway steps but {len(dg_steps)} step free energies")
     n_e = [step_counts(s)[0] for s in real]
-    per_e = [dg / n if n else None for dg, n in zip(dg_steps, n_e)]
-    echem = [i for i, n in enumerate(n_e) if n]
+    per_e = [dg / n if n > 0 else None for dg, n in zip(dg_steps, n_e)]
+    echem = [i for i, n in enumerate(n_e) if n > 0]
     if not echem:
         raise ValueError("pathway has no electrochemical step")
     # the largest dG/n sets U_L in both directions (reduction: most negative
     # -dG/n; oxidation: most positive dG/n)
     pds = max(echem, key=lambda i: per_e[i])
     u_lim = -per_e[pds] if reduction else per_e[pds]
-    chemical = [i for i, n in enumerate(n_e) if not n]
+    chemical = [i for i, n in enumerate(n_e) if n == 0]
     worst = max(chemical, key=lambda i: dg_steps[i]) if chemical else None
+    counter = [i for i, n in enumerate(n_e) if n < 0]
+    sign = 1.0 if reduction else -1.0
     return {
         "pds": pds,
         "U_L": float(u_lim),
@@ -117,6 +132,8 @@ def che_step_analysis(steps, dg_steps, reduction=True):
         "chemical_steps": chemical,
         "max_chemical_dG": None if worst is None else float(dg_steps[worst]),
         "max_chemical_step": worst,
+        "counter_steps": counter,
+        "counter_dG_at_U_L": [float(dg_steps[i] + sign * n_e[i] * u_lim) for i in counter],
     }
 
 
@@ -137,7 +154,9 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
     (products +, reactants -), and states explicitly how many electrons and
     protons that reaction transfers:
 
-        'e-': n_e,  'H+': n_H      (counts, >= 0; n_e == 0: chemical step)
+        'e-': n_e,  'H+': n_H      (n_H >= 0; n_e == 0: chemical step;
+                                    n_e < 0: counter-current step, see
+                                    che_step_analysis)
 
     A leading empty ``{}`` reference marker is tolerated and ignored. The
     counts carry no energy. CHE energy bookkeeping for the proton/ion couple
@@ -183,7 +202,8 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
         oxidation:  eta = U_L - U_eq,  U_L = max_i ( dG_i / n_i)
 
     With one electron in every step this is the familiar PDS = max_i dG_i.
-    Chemical steps never set eta; ``che_step_analysis`` reports them.
+    Chemical and counter-current steps never set eta; ``che_step_analysis``
+    reports them.
 
     Returns ``(overpotential, dg_steps, dg_cumulative)`` where ``dg_steps`` are
     the per-step free energies at U = 0 V (whole steps, not per electron) and

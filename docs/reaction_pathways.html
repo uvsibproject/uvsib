@@ -379,8 +379,8 @@
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no_to_nh3_nhoh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">5</td><td class="num">0.70</td><td>NO → NH₃, late N–O cleavage via *NHOH → *NH₂OH</td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no_to_n2o</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">1.59</td><td>2 NO → N₂O + H₂O, via *N2O2 dimer, *O → *OH → H₂O</td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no2_to_no</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">1.05</td><td>NO₂ → NO + H₂O, N–O scission to *NO + *O, *O → *OH → H₂O</td></tr>
-          <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no3_to_nh3</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.80</td><td>NO₃⁻ → NH₃, via *NO₂ → *NO → *NOH → …→ *NH₃</td></tr>
-          <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no3_to_n2</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">5</td><td class="num">1.25</td><td>NO₃⁻ → ½ N₂ (per N), via *NO₂ → *NO → *NOH → *N, N–N coupling</td></tr>
+          <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no3_to_nh3</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.80</td><td>NO₃⁻ → NH₃, via *NO₃ → *NO₂ → *NO → *NOH → …→ *NH₃</td></tr>
+          <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no3_to_n2</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">5</td><td class="num">1.25</td><td>NO₃⁻ → ½ N₂ (per N), via *NO₃ → *NO₂ → *NO → *NOH → *N, N–N coupling</td></tr>
           <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">distal</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃, distal N hydrogenated &amp; released first</td></tr>
           <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">alternating</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃, H atoms alternate between both N atoms</td></tr>
           <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">dissociative</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃, N≡N scission before any hydrogenation</td></tr>
@@ -512,7 +512,7 @@
         <tbody>
           <tr><td class="step-num">1</td><td class="eq">O₂ + * → *O₂</td><td class="desc">Molecular chemical adsorption of O₂.</td></tr>
           <tr><td class="step-num">2</td><td class="eq">*O₂ + H⁺ + e⁻ → *OOH</td><td class="desc">First proton–electron transfer forms the hydroperoxo intermediate.</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*OOH + H⁺ + e⁻ → H₂O₂(aq) + *</td><td class="desc">Second proton–electron transfer releases hydrogen peroxide without breaking the O–O bond.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*OOH + H⁺ + e⁻ → H₂O₂(aq) + *</td><td class="desc">Closed by the pin (O₂ + 2(H⁺+e⁻) → H₂O₂(aq) = −2 × 0.70 eV), so the experimental aqueous H₂O₂ replaces the computed gas molecule. Second proton–electron transfer releases hydrogen peroxide without breaking the O–O bond.</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -836,19 +836,20 @@
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">NO₃⁻ + 2 H⁺ + e⁻ → *NO₂ + H₂O</td><td class="desc">Nitrate takes up two protons and one electron, releasing water and forming adsorbed NO₂.</td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*NO₂ + 2(H⁺+e⁻) → *NO + H₂O</td><td class="desc">A two-electron step strips another oxygen as water, leaving adsorbed NO.</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*NO + H⁺ + e⁻ → *NOH</td><td class="desc">NO is hydrogenated at oxygen.</td></tr>
-          <tr><td class="step-num">4</td><td class="eq">*NOH + H⁺ + e⁻ → *N + H₂O</td><td class="desc">N–O cleavage releases the last oxygen as water, leaving adsorbed N.</td></tr>
-          <tr><td class="step-num">5</td><td class="eq">*N + H⁺ + e⁻ → *NH</td><td class="desc">Adsorbed N is hydrogenated to imide.</td></tr>
-          <tr><td class="step-num">6</td><td class="eq">*NH + H⁺ + e⁻ → *NH₂</td><td class="desc">Imide is hydrogenated to amide.</td></tr>
-          <tr><td class="step-num">7</td><td class="eq">*NH₂ + H⁺ + e⁻ → *NH₃</td><td class="desc">Amide is hydrogenated to adsorbed ammonia.</td></tr>
-          <tr><td class="step-num">8</td><td class="eq">*NH₃ → NH₃(g) + *</td><td class="desc">Ammonia desorbs chemically, freeing the site.</td></tr>
+          <tr><td class="step-num">1</td><td class="eq">NO₃⁻ + * → *NO₃ + e⁻</td><td class="desc">Nitrate adsorbs and gives up its extra electron. Closed by the pin; it releases an electron, so it runs against the reduction and never sets η (nitrate adsorption descriptor).</td></tr>
+          <tr><td class="step-num">2</td><td class="eq">*NO₃ + 2(H⁺+e⁻) → *NO₂ + H₂O</td><td class="desc">A two-electron step strips the first oxygen as water, leaving adsorbed NO₂.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*NO₂ + 2(H⁺+e⁻) → *NO + H₂O</td><td class="desc">A two-electron step strips another oxygen as water, leaving adsorbed NO.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*NO + H⁺ + e⁻ → *NOH</td><td class="desc">NO is hydrogenated at oxygen.</td></tr>
+          <tr><td class="step-num">5</td><td class="eq">*NOH + H⁺ + e⁻ → *N + H₂O</td><td class="desc">N–O cleavage releases the last oxygen as water, leaving adsorbed N.</td></tr>
+          <tr><td class="step-num">6</td><td class="eq">*N + H⁺ + e⁻ → *NH</td><td class="desc">Adsorbed N is hydrogenated to imide.</td></tr>
+          <tr><td class="step-num">7</td><td class="eq">*NH + H⁺ + e⁻ → *NH₂</td><td class="desc">Imide is hydrogenated to amide.</td></tr>
+          <tr><td class="step-num">8</td><td class="eq">*NH₂ + H⁺ + e⁻ → *NH₃</td><td class="desc">Amide is hydrogenated to adsorbed ammonia.</td></tr>
+          <tr><td class="step-num">9</td><td class="eq">*NH₃ → NH₃(g) + *</td><td class="desc">Ammonia desorbs chemically, freeing the site.</td></tr>
         </tbody>
       </table></div>
-      <p class="pathway-footnote">U<sub>eq</sub> = 0.80 V is the NO₃⁻/NH₃(g) couple at pH 0, matching the NH₃(g) released in step 8 (NH₄⁺ product: 0.88 V; pH 14: 0.69 V vs RHE, since the couple takes 9 H⁺ per 8 e⁻). The thermodynamic pin closes step 1 rather than the release step: NO₃⁻(aq) is represented by a neutral gas-phase radical, so that is the step fixed by experiment, and NH₃ desorption keeps its computed value.</p>
+      <p class="pathway-footnote">U<sub>eq</sub> = 0.80 V is the NO₃⁻/NH₃(g) couple at pH 0, matching the NH₃(g) released in step 9 (NH₄⁺ product: 0.88 V; pH 14: 0.69 V vs RHE, since the couple takes 9 H⁺ per 8 e⁻). The thermodynamic pin closes the nitrate adsorption (step 1) rather than the release step: NO₃⁻(aq) is represented by a neutral gas-phase radical, so that is the step fixed by experiment, and NH₃ desorption keeps its computed value. Step 1 releases an electron, so the pin residual cannot set η; the first reduction, *NO₃ → *NO₂, is computed.</p>
       <p class="pathway-footnote">Sources: Wang 2020 (NO₃⁻ → *NO₂ → *NO with two-electron deoxidation steps; 0.69 V vs RHE at pH 14); Wang 2022 and Yu 2024 (*NO → *NOH → *N → *NH → *NH₂ → *NH₃); Chen 2022 and Halder 2026 (potential).</p>
-      <p class="pathway-footnote">Nitrate adsorption, NO₃⁻ + * → *NO₃ + e⁻, is stored with every row as a descriptor (<span class="eq">attributes → descriptors → nitrate_adsorption</span>) and is not a step: it releases an electron, ΔG(U) = ΔG(0 V) − eU, so a more negative potential works against it and it must not enter the maximum that sets η (Liu 2019, Wang 2020, Wang 2022).</p>
+      <p class="pathway-footnote">Nitrate adsorption, NO₃⁻ + * → *NO₃ + e⁻, is step 1 and is also stored with every row as a descriptor (<span class="eq">attributes → descriptors → nitrate_adsorption</span>). It releases an electron, ΔG(U) = ΔG(0 V) − eU, so a more negative potential works against it and it never sets η (Liu 2019, Wang 2020, Wang 2022).</p>
     </div>
 
     <div class="pathway">
@@ -860,16 +861,17 @@
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">NO₃⁻ + 2 H⁺ + e⁻ → *NO₂ + H₂O</td><td class="desc">Nitrate takes up two protons and one electron, releasing water and forming adsorbed NO₂.</td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*NO₂ + 2(H⁺+e⁻) → *NO + H₂O</td><td class="desc">A two-electron step strips another oxygen as water, leaving adsorbed NO.</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*NO + H⁺ + e⁻ → *NOH</td><td class="desc">NO is hydrogenated at oxygen.</td></tr>
-          <tr><td class="step-num">4</td><td class="eq">*NOH + H⁺ + e⁻ → *N + H₂O</td><td class="desc">N–O cleavage releases the last oxygen as water, leaving adsorbed N.</td></tr>
-          <tr><td class="step-num">5</td><td class="eq">*N → ½ N₂(g) + *</td><td class="desc">Adsorbed N atoms couple and desorb as N₂; written per nitrogen.</td></tr>
+          <tr><td class="step-num">1</td><td class="eq">NO₃⁻ + * → *NO₃ + e⁻</td><td class="desc">Nitrate adsorbs and gives up its extra electron. Closed by the pin; it releases an electron, so it runs against the reduction and never sets η (nitrate adsorption descriptor).</td></tr>
+          <tr><td class="step-num">2</td><td class="eq">*NO₃ + 2(H⁺+e⁻) → *NO₂ + H₂O</td><td class="desc">A two-electron step strips the first oxygen as water, leaving adsorbed NO₂.</td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*NO₂ + 2(H⁺+e⁻) → *NO + H₂O</td><td class="desc">A two-electron step strips another oxygen as water, leaving adsorbed NO.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*NO + H⁺ + e⁻ → *NOH</td><td class="desc">NO is hydrogenated at oxygen.</td></tr>
+          <tr><td class="step-num">5</td><td class="eq">*NOH + H⁺ + e⁻ → *N + H₂O</td><td class="desc">N–O cleavage releases the last oxygen as water, leaving adsorbed N.</td></tr>
+          <tr><td class="step-num">6</td><td class="eq">*N → ½ N₂(g) + *</td><td class="desc">Adsorbed N atoms couple and desorb as N₂; written per nitrogen.</td></tr>
         </tbody>
       </table></div>
-      <p class="pathway-footnote">Written per nitrogen: NO₃⁻ + 6 H⁺ + 5 e⁻ → ½ N₂ + 3 H₂O, U<sub>eq</sub> = 1.25 V at pH 0 (1.08 V vs RHE at pH 14, since the couple takes 6 H⁺ per 5 e⁻). Every oxygen leaves as water: N–O is cleaved through *NOH, as in <em>no3_to_nh3</em>. The thermodynamic pin closes step 1, because NO₃⁻(aq) is represented by a neutral gas-phase radical.</p>
+      <p class="pathway-footnote">Written per nitrogen: NO₃⁻ + 6 H⁺ + 5 e⁻ → ½ N₂ + 3 H₂O, U<sub>eq</sub> = 1.25 V at pH 0 (1.08 V vs RHE at pH 14, since the couple takes 6 H⁺ per 5 e⁻). Every oxygen leaves as water: N–O is cleaved through *NOH, as in <em>no3_to_nh3</em>. The thermodynamic pin closes the nitrate adsorption (step 1), because NO₃⁻(aq) is represented by a neutral gas-phase radical; it releases an electron and never sets η.</p>
       <p class="pathway-footnote">A different N–O cut exists and is not implemented: Liu 2019 dissociate NO on the surface, *NO + * → *N + *O, and remove the oxygen as water, *O → *OH → H₂O (the middle steps of <em>no_dissociative</em>). The electron count is the same.</p>
-      <p class="pathway-footnote">Sources: Wang 2020 (first two steps); Wang 2022 and Yu 2024 (*NO → *NOH → *N); Liu 2019 (N + N association). The nitrate adsorption descriptor is stored as for <em>no3_to_nh3</em>.</p>
+      <p class="pathway-footnote">Sources: Wang 2020 (first three steps); Wang 2022 and Yu 2024 (*NO → *NOH → *N); Liu 2019 (N + N association). The nitrate adsorption descriptor is stored as for <em>no3_to_nh3</em>.</p>
     </div>
 
     <div class="pathway" id="noxrr-sources">
@@ -880,7 +882,7 @@
         <thead><tr><th>Ref.</th><th>Paper</th><th>What the implementation takes from it</th></tr></thead>
         <tbody>
           <tr><td class="step-num">Liu 2019</td><td class="desc">J.-X. Liu, D. Richards, N. Singh, B. R. Goldsmith, “Activity and Selectivity Trends in Electrocatalytic Nitrate Reduction on Transition Metals”, ACS Catal. 9, 7052–7064 (2019). <a class="rx-link" href="https://doi.org/10.1021/acscatal.9b02179">doi:10.1021/acscatal.9b02179</a></td><td class="desc">Direct mechanism on stepped metals: N–O scission that leaves *O on the surface, *O removed as water, N + N association, N₂O from two NO*; nitrate adsorption with ΔG(U) = ΔG − eU. Used in: no_dissociative, no_to_n2o, no2_to_no, the last step of no3_to_n2, the nitrate adsorption descriptor.</td></tr>
-          <tr><td class="step-num">Wang 2020</td><td class="desc">Y. Wang, A. Xu, Z. Wang et al., “Enhanced Nitrate-to-Ammonia Activity on Copper–Nickel Alloys via Tuning of Intermediate Adsorption”, J. Am. Chem. Soc. 142, 5702–5708 (2020). <a class="rx-link" href="https://doi.org/10.1021/jacs.9b13347">doi:10.1021/jacs.9b13347</a></td><td class="desc">Ladder NO₃⁻ → *NO₃ → *NO₂ → *NO → *N → *NH → *NH₂ → *NH₃ with two-electron deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14. Used in: the first two steps of no3_to_nh3 and no3_to_n2, the nitrate adsorption descriptor.</td></tr>
+          <tr><td class="step-num">Wang 2020</td><td class="desc">Y. Wang, A. Xu, Z. Wang et al., “Enhanced Nitrate-to-Ammonia Activity on Copper–Nickel Alloys via Tuning of Intermediate Adsorption”, J. Am. Chem. Soc. 142, 5702–5708 (2020). <a class="rx-link" href="https://doi.org/10.1021/jacs.9b13347">doi:10.1021/jacs.9b13347</a></td><td class="desc">Ladder NO₃⁻ → *NO₃ → *NO₂ → *NO → *N → *NH → *NH₂ → *NH₃ with two-electron deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14. Used in: the first three steps of no3_to_nh3 and no3_to_n2 (nitrate adsorption, *NO₃ → *NO₂, *NO₂ → *NO), the nitrate adsorption descriptor.</td></tr>
           <tr><td class="step-num">Wang 2022</td><td class="desc">S. Wang, H. Gao, L. Li et al., “High-throughput identification of highly active and selective single-atom catalysts for electrochemical ammonia synthesis through nitrate reduction”, Nano Energy 100, 107517 (2022). <a class="rx-link" href="https://doi.org/10.1016/j.nanoen.2022.107517">doi:10.1016/j.nanoen.2022.107517</a></td><td class="desc">N-end route *NO → *NOH → *N → *NH → *NH₂ → *NH₃ → NH₃(g); nitrate adsorption as a screening criterion. Used in: no_to_nh3_noh, the tail of no3_to_nh3, the N–O cut of no3_to_n2, the nitrate adsorption descriptor.</td></tr>
           <tr><td class="step-num">Yu 2024</td><td class="desc">Z. Yu, M. Gu, Y. Wang, H. Li, Y. Chen, L. Wei, “Recent Progress of Electrochemical Nitrate Reduction to Ammonia on Copper-Based Catalysts: From Nanoparticles to Single Atoms”, Adv. Energy Sustain. Res. 5, 2300284 (2024). <a class="rx-link" href="https://doi.org/10.1002/aesr.202300284">doi:10.1002/aesr.202300284</a></td><td class="desc">N-end route (eqs 13–17) and hydroxylamine route (eqs 18–20). Used in: no_to_nh3_noh, no_to_nh3_nhoh.</td></tr>
           <tr><td class="step-num">Chen 2022</td><td class="desc">F.-Y. Chen, Z.-Y. Wu, S. Gupta et al., “Efficient conversion of low-concentration nitrate sources into ammonia on a Ru-dispersed Cu nanowire electrocatalyst”, Nat. Nanotechnol. 17, 759–767 (2022). <a class="rx-link" href="https://doi.org/10.1038/s41565-022-01121-4">doi:10.1038/s41565-022-01121-4</a></td><td class="desc">Deoxygenation that leaves O* on the surface, removed as OH⁻ at pH 14; 0.69 V vs RHE for NO₃⁻/NH₃. Used in: the oxygen handling of the scission routes, the potential of no3_to_nh3.</td></tr>
