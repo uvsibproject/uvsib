@@ -299,7 +299,10 @@ A complete single site on such a surface always contains an intermediate the
 ladder rejected: if all of its intermediates were valid, they would form a
 ladder of the same repeat. It is shown only as the grey secondary value
 (`pipeline_report.ladder_status`). Surfaces screened before the ladder existed
-keep the single-site value, marked as such. AKMC, for a composition without
+keep the single-site value, marked as such. The bulk's reported eta, and the
+best-candidate agreement of the committee, are taken from the same pool
+(`pipeline_report.reported_pool`): ladder rows plus the single sites of such
+older surfaces, on surfaces with equal sides unless a bulk has none. AKMC, for a composition without
 any ladder row, starts only from single-site rows without
 `attributes["lattice_o"]`.
 

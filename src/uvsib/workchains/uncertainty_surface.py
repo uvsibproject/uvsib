@@ -34,7 +34,8 @@ from aiida.plugins import WorkflowFactory
 from uvsib.db.tables import DBComposition, DBSurface, DBSurfaceMLAdsorbate
 from uvsib.db.utils import query_by_columns, query_structure, merge_row_attributes, update_row
 from uvsib.workchains.utils import get_code, get_model_device, potential_determining_step
-from uvsib.workchains.surface_uncertainty import committee_surfaces, committee_adsorption
+from uvsib.workchains.surface_uncertainty import (committee_surfaces, committee_adsorption,
+                                                  adsorption_bulk_summary)
 from uvsib.workchains.adsorbates import REACTION_FUNCTIONS
 from uvsib.workchains.ladder import ladder_kind
 from uvsib.workflows import settings
@@ -493,6 +494,11 @@ class AdsorptionUncertaintyWorkChain(WorkChain):
                 self.ctx.reaction, self.ctx.reaction_path, dg))
         for fail in result["failed"]:
             self.report(f"candidate {fail['row_id']} under {fail['model']}: {fail['reason']}")
+        # best-candidate agreement over the candidates the pipeline report
+        # chooses the reported eta from (pipeline_report.reported_pool)
+        pool = self._reported_pool(candidates)
+        result["per_bulk"] = adsorption_bulk_summary(
+            {rid: res for rid, res in result["per_candidate"].items() if rid in pool}, primary)
 
         # results stay per row (with the run settings in "meta"): reaction paths
         # can run in parallel, so a shared DBComposition summary would race; the
@@ -513,6 +519,30 @@ class AdsorptionUncertaintyWorkChain(WorkChain):
             unc["meta"] = meta
             merge_row_attributes(DBSurfaceMLAdsorbate, int(row_id), {"uncertainty": unc})
         self.ctx.result = result
+
+    def _reported_pool(self, candidates):
+        """Row ids of the candidates pipeline_report.reported_pool keeps, per bulk."""
+        from collections import defaultdict
+        from uvsib.workchains.pipeline_report import ladder_status, reported_pool
+        from uvsib.workchains.slab_symmetry import surface_symmetric
+        surf_rows = {row.id: row for row in query_by_columns(
+            DBSurface, {"composition": self.ctx.chemical_formula})}
+        by_bulk, by_surface = defaultdict(list), defaultdict(list)
+        for cand in candidates:
+            by_bulk[cand["bulk_uuid"]].append(cand)
+            by_surface[cand["surface_id"]].append(cand)
+        pool = set()
+        for cands in by_bulk.values():
+            surfaces = []
+            for sid in {c["surface_id"] for c in cands}:
+                row = surf_rows.get(sid)
+                runs = ((row.attributes or {}).get("adsorbates") or {}) if row is not None else {}
+                diag = (runs.get(self.ctx.reaction) or {}).get(self.ctx.reaction_path)
+                surfaces.append({"surface_id": sid,
+                                 "symmetric": surface_symmetric(row) if row is not None else None,
+                                 "ladder_status": ladder_status(diag, by_surface[sid])})
+            pool.update(c["row_id"] for c in reported_pool(cands, surfaces))
+        return pool
 
     def final_report(self):
         """One line per candidate"""

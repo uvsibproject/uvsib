@@ -727,6 +727,22 @@ def step_labels(reaction, reaction_path):
     return labels
 
 
+def reported_pool(candidates, surfaces):
+    """The candidates a bulk's reported eta is chosen from, best first if
+    ``candidates`` is ranked: ladder rows, plus the single sites of surfaces
+    screened before the ladder existed (``ladder_status`` "legacy"); of
+    these, only those on surfaces with equal sides, unless none is.
+    ``candidates`` need "surface_id" and "ladder", ``surfaces`` need
+    "surface_id", "symmetric" and "ladder_status". Used by summarize and by
+    the best-candidate agreement of AdsorptionUncertaintyWorkChain, so both
+    judge the same candidate."""
+    asym = {surf["surface_id"] for surf in surfaces if surf.get("symmetric") is False}
+    status = {surf["surface_id"]: (surf.get("ladder_status") or {}).get("kind", "legacy") for surf in surfaces}
+    reportable = [c for c in candidates
+                  if c["ladder"] == LADDER_MOST_STABLE or status.get(c["surface_id"], "legacy") == "legacy"]
+    return [c for c in reportable if c["surface_id"] not in asym] or reportable
+
+
 def summarize(chemical_formula, reaction, reaction_path):
     """Per-bulk report: hull stability, the surfaces SurfaceBuilderWorkChain
     found, and the reaction-path candidates AdsorbatesWorkChain stored on top
@@ -774,19 +790,17 @@ def summarize(chemical_formula, reaction, reaction_path):
 
         # bulk-wide best: candidates on slabs with unequal sides only when the
         # bulk has no candidate on a symmetric slab
-        asym = {surf["surface_id"] for surf in surfaces if surf.get("symmetric") is False}
         # ... and only the candidates a surface reports: its ladder rows, or
         # its single sites if it was screened before the ladder existed
-        status = {surf["surface_id"]: surf["ladder_status"]["kind"] for surf in surfaces}
-        reportable = [c for c in candidates
-                      if c["ladder"] == LADDER_MOST_STABLE or status.get(c["surface_id"], "legacy") == "legacy"]
-        ranked = [c for c in reportable if c["surface_id"] not in asym] or reportable
+        asym = {surf["surface_id"] for surf in surfaces if surf.get("symmetric") is False}
+        ranked = reported_pool(candidates, surfaces)
         secondary = [c for c in candidates if c["surface_id"] not in asym] or candidates
 
         # per-bulk adsorption agreement, derived from the per-row results (the
-        # adsorption analysis stores nothing composition-wide)
+        # adsorption analysis stores nothing composition-wide), over the same
+        # candidates the reported eta is chosen from
         analysed = {str(c["row_id"]): dict(c["uncertainty"], ladder=c["ladder"])
-                    for c in candidates if c.get("uncertainty")}
+                    for c in ranked if c.get("uncertainty")}
         adsorption_meta = next(iter(analysed.values()), {}).get("meta") if analysed else None
         adsorption_bulk = (adsorption_bulk_summary(analysed, adsorption_meta["primary"]).get(uid)
                            if adsorption_meta else None)
