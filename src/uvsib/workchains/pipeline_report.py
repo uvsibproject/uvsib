@@ -25,8 +25,8 @@ Plotting (matplotlib imported lazily -- only needed if you call these):
 
     plot_free_energy_diagram(dg_cumulative, labels=None, ..., ax=None)
     plot_bulk_comparison(summaries, ax_ehull=None, ax_eta=None)
-    plot_surface_fed(surface, reaction, reaction_path, ax=None)  # FED for one surface's best candidate
-    plot_bulk_detail(summary, reaction, reaction_path)  # one FED panel per surface, stacked in a column
+    plot_surface_paths(surface, reaction, reaction_path, axes=None)  # two panels: reported ladder + other supercells, best single site per site type
+    plot_bulk_detail(summary, reaction, reaction_path)  # plot_surface_paths for every surface, one row each
     save_report_figures(summaries, reaction, reaction_path, output_dir) -> {structure_uuid: path, ...}
 
 HTML report (also lazily needs matplotlib; see result-sample.html for the reference layout):
@@ -41,8 +41,9 @@ HTML report (also lazily needs matplotlib; see result-sample.html for the refere
         -> writes a self-contained HTML file (Tailwind/lucide chrome, plots
         embedded as base64 PNGs): a stable-bulks table (uuid + source), one
         surfaces table per bulk (miller index, surface energy, size, best
-        candidate's supercell repeat), and one reaction-path diagram per
-        surface (titled with its site + eta + coverage). The size (# atoms/
+        candidate's supercell repeat; the adsorbate-screen outcome in a
+        full-width row under each surface), and one two-panel reaction-path
+        figure per surface (plot_surface_paths, primary model only). The size (# atoms/
         area) shown per surface is scaled to its BEST candidate's own
         supercell repeat (see _repeat_multiplier()), not the bare relaxed
         slab -- different candidates on the same surface can use different
@@ -91,7 +92,7 @@ Caveats worth knowing:
   ``AdsorbatesWorkChain.store_results_ml``) -- not necessarily "bad", possibly
   "not evaluated". Which of these it was is recorded per surface by
   AdsorbatesWorkChain in ``DBSurface.attributes["adsorbates"][reaction][reaction_path]``
-  and shown in the "Adsorbate screen" column (``adsorbate_diagnostic_parts``);
+  and shown in the "Adsorbate screen" row under each surface (``adsorbate_diagnostic_parts``);
   a pathway with no candidate at all gets a summary of the reasons
   (``no_candidate_reasons``) and the report is still written.
 """
@@ -627,8 +628,9 @@ def _n(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
-def _adsorbate_screen_cell(surf, esc):
-    """Report-table cell: the adsorbate-screen outcome of one surface."""
+def _adsorbate_screen_row(surf, esc, n_cols):
+    """Report-table row under a surface's row: the adsorbate-screen outcome of
+    that surface across all ``n_cols`` columns (too long for a column of its own)."""
     diag = surf.get("adsorbate_diagnostics")
     parts = adsorbate_diagnostic_parts(diag)
     if not diag and surf.get("reaction_candidates"):
@@ -646,8 +648,11 @@ def _adsorbate_screen_cell(surf, esc):
         css, title = "text-amber-700", "Screened, but no candidate was stored for this surface"
     else:
         css, title = "text-slate-600", "Outcome of the adsorbate screen on this surface"
-    return (f'<div class="text-xs leading-5 {css}" title="{esc(title)}">'
-            + "<br>".join(esc(p) for p in parts) + "</div>")
+    return (f'<tr><td colspan="{n_cols}" class="px-4 pb-3 pt-0">'
+            '<div class="flex gap-3 rounded-md bg-slate-50 px-3 py-2 text-xs leading-5">'
+            '<span class="shrink-0 font-semibold text-slate-500">Adsorbate screen</span>'
+            f'<ul class="flex flex-wrap gap-x-6 gap-y-0.5 {css}" title="{esc(title)}">'
+            + "".join(f"<li>{esc(p)}</li>" for p in parts) + "</ul></div></td></tr>")
 
 
 def step_labels(reaction, reaction_path):
@@ -1105,104 +1110,148 @@ def plot_band_alignment(summaries, reaction, reaction_path, ax=None):
     return ax
 
 
-def plot_surface_fed(surface, reaction, reaction_path, ax=None):
-    """Free-energy diagram for ONE surface's best (lowest-eta)
-    reaction-path candidate -- the per-surface counterpart to
-    ``plot_free_energy_diagram``, which plots one already-chosen candidate's
-    numbers. Every stable surface gets its own diagram, since different
-    surfaces of the same bulk can favor different sites/PDS."""
+_COVERAGE_COLORS = ["#7c3aed", "#db2777", "#0891b2", "#65a30d", "#ea580c"]
+_SITE_COLORS = {"ontop": "#2563eb", "bridge": "#d97706", "hollow": "#059669"}
+_SITE_FALLBACK_COLORS = ["#64748b", "#b91c1c", "#0f766e"]
+
+
+def _plot_path(ax, dg_cumulative, color, linewidth, label=None):
+    """One reaction path as plateaus joined by thin dotted connectors."""
+    for i, g in enumerate(dg_cumulative):
+        ax.hlines(g, i - 0.3, i + 0.3, linewidth=linewidth, color=color,
+                  label=label if i == 0 else None)
+        if i:
+            ax.plot([i - 0.7, i - 0.3], [dg_cumulative[i - 1], g], linewidth=0.8,
+                    linestyle=":", color=color)
+
+
+def _path_axes(ax, labels, title):
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels, rotation=20, ha="right", fontsize=10)
+    ax.set_ylabel(r"$\Delta G$ (eV)", fontsize=10)
+    ax.axhline(0, color="black", linewidth=0.5)
+    ax.grid(axis="y", alpha=0.25)
+    ax.set_title(title, fontsize=10)
+
+
+def plot_surface_paths(surface, reaction, reaction_path, axes=None):
+    """Two-panel reaction-path figure for ONE surface, primary model only.
+
+    Left: the reported candidate (``best_candidate``) drawn thick, with its
+    potential-determining step in red, and the other candidates of the same
+    ladder kind (for the most-stable-site ladder: every other supercell) as
+    thin lines. Right: the lowest-eta single-site candidate of each site type.
+    The committee spread is not drawn; it is the +- on eta in the left title
+    and in the surfaces table. ``axes`` is a pair of axes; without it a new
+    figure is made and ``(fig, axes)`` returned."""
     plt = _require_matplotlib()
+    from uvsib.workchains.utils import potential_determining_step
 
-    own_fig = ax is None
+    own_fig = axes is None
     if own_fig:
-        fig, ax = plt.subplots(figsize=(4, 4))
-
-    miller = str(tuple(surface["miller_index"])) if surface["miller_index"] else "?"
+        fig, axes = plt.subplots(1, 2, figsize=(11, 3.9), sharey=True)
+    ax_left, ax_right = axes
     best = surface.get("best_candidate")
     if best is None:
-        ax.text(0.5, 0.5, "no reaction-path\ncandidates", ha="center", va="center")
-        ax.set_axis_off()
-        ax.set_title(miller, fontsize=10)
+        for ax in axes:
+            ax.text(0.5, 0.5, "no reaction-path candidates", ha="center", va="center")
+            ax.set_axis_off()
+        if own_fig:
+            fig.tight_layout()
+            return fig, axes
+        return axes
+
+    candidates = surface.get("reaction_candidates") or [best]
+    labels = step_labels(reaction, reaction_path) or [str(i) for i in range(len(best["dG_cumulative"]))]
+    unc = best.get("uncertainty") or {}
+    primary = (unc.get("meta") or {}).get("primary")
+    model_bit = f"; {primary}" if primary else ""
+
+    # left: the reported candidate and the rest of its ladder kind
+    on_ladder = best.get("ladder") == LADDER_MOST_STABLE
+    others = [c for c in candidates
+              if c.get("ladder") == best.get("ladder") and c["row_id"] != best["row_id"]] if on_ladder else []
+    for k, c in enumerate(others):
+        _plot_path(ax_left, c["dG_cumulative"], _COVERAGE_COLORS[k % len(_COVERAGE_COLORS)], 1.4,
+                   label=f"{_coverage_label(c.get('repeat')) or '?'}: η = {c['eta']:.2f} V")
+    g = list(best["dG_cumulative"])
+    pds = potential_determining_step(reaction, reaction_path, best.get("dG_steps"))
+    for i, value in enumerate(g):
+        on_pds = pds is not None and i in (pds, pds + 1)
+        ax_left.hlines(value, i - 0.3, i + 0.3, linewidth=4, color="crimson" if on_pds else "steelblue",
+                       label=(f"reported, {_coverage_label(best.get('repeat')) or '?'}: "
+                              f"η = {best['eta']:.2f} V") if i == 0 else None)
+    for i in range(len(g) - 1):
+        ax_left.plot([i + 0.3, i + 0.7], [g[i], g[i + 1]], linestyle="--", linewidth=1.8,
+                     color="crimson" if i == pds else "gray")
+    std = f" ± {unc['eta_std']:.2f}" if unc.get("eta_std") is not None else ""
+    coverage = _coverage_label(best.get("repeat"))
+    kind = "Most-stable sites" if on_ladder else f"Single site ({best.get('site_type')})"
+    title = f"{kind}: η = {best['eta']:.2f}{std} V" + (f", {coverage}" if coverage else "")
+    if pds is not None:
+        title += f"\nPDS: {labels[pds]} → {labels[pds + 1]} ({g[pds + 1] - g[pds]:.2f} eV){model_bit}"
+    _path_axes(ax_left, labels, title)
+    ax_left.legend(fontsize=7.5, loc="best")
+
+    # right: the lowest-eta single-site candidate of each site type
+    single = [c for c in candidates if c.get("ladder") != LADDER_MOST_STABLE]
+    site_types = sorted({c.get("site_type") for c in single},
+                        key=lambda t: (list(_SITE_COLORS).index(t) if t in _SITE_COLORS else 99, str(t)))
+    fallback = iter(_SITE_FALLBACK_COLORS * 3)
+    for site in site_types:
+        of_type = [c for c in single if c.get("site_type") == site]
+        site_best = min(of_type, key=lambda c: c["eta"])
+        _plot_path(ax_right, site_best["dG_cumulative"], _SITE_COLORS.get(site) or next(fallback), 2.4,
+                   label=(f"best {site} ({len(of_type)}), {_coverage_label(site_best.get('repeat')) or '?'}: "
+                          f"η = {site_best['eta']:.2f} V"))
+    _path_axes(ax_right, labels, f"Single-site candidates: lowest η per site type\n{len(single)} candidates{model_bit}")
+    if single:
+        ax_right.legend(fontsize=7.5, loc="best")
     else:
-        labels = step_labels(reaction, reaction_path) or \
-            [str(i) for i in range(len(best["dG_cumulative"]))]
-        coverage_bit = _coverage_label(best.get("repeat"))
-        coverage_bit = f", {coverage_bit}" if coverage_bit else ""
-        unc = best.get("uncertainty")
-        committee = None
-        eta_bit = f"{best['eta']:.2f} V"
-        if unc:
-            primary = (unc.get("meta") or {}).get("primary")
-            committee = {m: v for m, v in unc["dG_cumulative"].items() if m != primary}
-            eta_bit = f"{best['eta']:.2f} ± {unc['eta_std']:.2f} V"
-        site_bit = ("most stable sites" if best.get("ladder") == LADDER_MOST_STABLE
-                    else f"site={best['site_type']}")
-        from uvsib.workchains.utils import potential_determining_step
-        plot_free_energy_diagram(
-            best["dG_cumulative"], labels=labels,
-            title=f"{miller}  {site_bit}, eta={eta_bit}{coverage_bit}",
-            ax=ax, committee=committee,
-            pds_index=potential_determining_step(reaction, reaction_path, best.get("dG_steps")),
-        )
+        ax_right.text(0.5, 0.5, "no single-site candidates", ha="center", va="center",
+                      transform=ax_right.transAxes, color="gray")
 
     if own_fig:
         fig.tight_layout()
-        return fig, ax
-    return ax
+        return fig, axes
+    return axes
 
 
 def plot_bulk_detail(summary, reaction, reaction_path):
-    """Per-bulk figure: one reaction-path free-energy diagram (via
-    ``plot_surface_fed``) for each surface that actually HAS a
-    reaction-path candidate, stacked in a SINGLE COLUMN. A row layout would
-    rescale every panel to fit a fixed width, so a bulk with 5 surfaces gets
-    cramped panels while a bulk with 1 gets an oversized one -- the number of
-    surfaces per bulk is unpredictable, so a column keeps each panel the
-    same fixed, readable size regardless of count; only the figure's total
-    height grows. Surfaces with no candidate are skipped rather than padded
-    with an empty "no candidates" panel. Surface formation energy is already
-    in the surfaces table alongside this figure, so it is not duplicated
-    here as a bar chart."""
+    """Per-bulk figure: the two-panel ``plot_surface_paths`` figure of every
+    surface that has a reaction-path candidate, one row per surface, each row
+    titled with its surface id and Miller index. The HTML report embeds the
+    rows one by one; this stacked figure is what ``save_report_figures``
+    writes to disk."""
     plt = _require_matplotlib()
 
     fed_surfaces = [s for s in summary["surfaces"] if s["best_candidate"]]
-    n_fed_panels = len(fed_surfaces)
     ehull_bit = f"E_hull = {summary['bulk']['ehull']:.3f} eV/atom" if summary["bulk"] else "E_hull unknown"
-
-    # tight_layout() does not reserve room for suptitle() -- without an
-    # explicit rect, the bulk-level suptitle collides with (renders on top
-    # of) the topmost panel's own (2-line) title. Reserve a FIXED number of
-    # inches at the top regardless of total figure height, since that height
-    # scales with n_fed_panels and a fixed top *fraction* would over- or
-    # under-reserve depending on panel count.
-    suptitle_inches = 0.55
-
-    if not n_fed_panels:
-        fig_height = 3.0
-        fig, ax = plt.subplots(figsize=(6, fig_height))
+    suptitle = f"{summary['structure_uuid'][:8]}  ({ehull_bit})"
+    if not fed_surfaces:
+        fig, ax = plt.subplots(figsize=(6, 3.0))
         ax.text(0.5, 0.5, "no reaction-path candidates for this bulk's surfaces",
                 ha="center", va="center", wrap=True)
         ax.set_axis_off()
-        fig.suptitle(f"{summary['structure_uuid'][:8]}  ({ehull_bit})", fontsize=13)
-        fig.tight_layout(rect=(0, 0, 1, 1 - suptitle_inches / fig_height))
+        fig.suptitle(suptitle, fontsize=13)
         return fig
 
-    fig_height = 4.8 * n_fed_panels
-    fig, axes = plt.subplots(n_fed_panels, 1, figsize=(6.5, fig_height))
-    if n_fed_panels == 1:
-        axes = [axes]
-    for ax, surface in zip(axes, fed_surfaces):
-        plot_surface_fed(surface, reaction, reaction_path, ax=ax)
-
-    fig.suptitle(f"{summary['structure_uuid'][:8]}  ({ehull_bit})", fontsize=13)
-    fig.tight_layout(rect=(0, 0, 1, 1 - suptitle_inches / fig_height))
+    fig = plt.figure(figsize=(11, 4.4 * len(fed_surfaces) + 0.4), layout="constrained")
+    subfigs = fig.subfigures(len(fed_surfaces), 1)
+    if len(fed_surfaces) == 1:
+        subfigs = [subfigs]
+    for subfig, surface in zip(subfigs, fed_surfaces):
+        miller = str(tuple(surface["miller_index"])) if surface["miller_index"] else "?"
+        subfig.suptitle(f"Surface {surface['surface_id']}  {miller}", fontsize=11, fontweight="bold")
+        plot_surface_paths(surface, reaction, reaction_path, axes=subfig.subplots(1, 2, sharey=True))
+    fig.suptitle(suptitle, fontsize=13)
     return fig
 
 
 def save_report_figures(summaries, reaction, reaction_path, output_dir):
-    """Render and save one detail figure per bulk (one reaction-path FED
-    panel per surface, stacked in a column) into ``output_dir`` (created if
-    missing). Returns ``{structure_uuid: path, ...}``."""
+    """Render and save one detail figure per bulk (``plot_bulk_detail``: the
+    two-panel reaction-path figure of every surface, one row per surface) into
+    ``output_dir`` (created if missing). Returns ``{structure_uuid: path, ...}``."""
     import os
     plt = _require_matplotlib()
     os.makedirs(output_dir, exist_ok=True)
@@ -2485,7 +2534,7 @@ def _surface_adsorption_section(summaries, esc):
                   energies and still change the ranking, or vice versa): <em>ranking stability</em> and
                   <em>energetic agreement</em> (the table columns, explained below it) and <em>geometry
                   sensitivity</em> (below). The per-bulk tables further down give every facet and candidate, and
-                  the reaction-path diagrams overlay each committee model as thin lines.
+                  the reaction-path diagrams show the primary model, with the committee spread as the &plusmn; on &eta;.
                 </p>
               </div>
               <div class="bg-white border rounded-lg p-3 text-sm text-slate-600 space-y-1">
@@ -2682,7 +2731,7 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
               <p class="font-bold mb-2">No reaction-path candidate was found for this pathway.</p>
               <ul class="list-disc pl-5 space-y-1">{reasons}</ul>
               <p class="mt-2 text-amber-800">The per-surface outcome is in the <em>Adsorbate screen</em>
-                column of the per-bulk tables below.</p>
+                row under each surface in the per-bulk tables below.</p>
             </div>"""
     else:
         no_candidate_note = ""
@@ -2858,6 +2907,7 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
         surface_rows = []
         surf_meta = s.get("surface_uncertainty_meta")
         surf_unc_present = bool(surf_meta) and any(surf.get("uncertainty") for surf in s["surfaces"])
+        n_surface_cols = 9 if surf_unc_present else 7
         for surf in s["surfaces"]:
             miller = str(tuple(surf["miller_index"])) if surf["miller_index"] else "?"
             best = surf["best_candidate"]
@@ -2898,10 +2948,10 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                         <td class="px-4 py-3">{area_cell}</td>
                         <td class="px-4 py-3">{eta_cell}</td>
                         <td class="px-4 py-3">{repeat_cell}</td>
-                        <td class="px-4 py-3">{_adsorbate_screen_cell(surf, esc)}</td>
-                      </tr>""")
+                      </tr>
+                      {_adsorbate_screen_row(surf, esc, n_surface_cols)}""")
         surface_rows_html = "".join(surface_rows) or (
-            '<tr><td colspan="8" class="px-4 py-4 text-slate-400 italic">'
+            f'<tr><td colspan="{n_surface_cols}" class="px-4 py-4 text-slate-400 italic">'
             'no stable surfaces found</td></tr>')
 
         if surf_unc_present:
@@ -2913,11 +2963,21 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
         committee_note = _committee_note(s, esc)
 
         if any(surf["best_candidate"] for surf in s["surfaces"]):
-            fed_block = (f'<img src="{_fig_to_data_uri(plot_bulk_detail(s, reaction, reaction_path))}" '
-                         f'alt="Reaction path diagrams for bulk {esc(uid[:8])}" '
-                         # Capped at the width it had in the old 2/3 results column so the
-                         # wider page layout does not upscale the figure.
-                         f'class="block mx-auto w-full max-w-[729px] rounded-lg border" />')
+            fed_block = (
+                '<p class="text-xs text-slate-500 mb-2">One figure per surface, primary model only. Left: the '
+                'reported path (thick, potential-determining step in red) and, for the most-stable sites, the '
+                'same ladder on every other supercell. Right: the lowest-&eta; single-site candidate of each '
+                'site type. The committee spread is the &plusmn; on &eta; and in the table above.</p>'
+                + "".join(
+                    '<div class="mt-3 rounded-lg border">'
+                    '<div class="px-4 py-2 text-sm text-slate-700 border-b bg-slate-50 rounded-t-lg">'
+                    f'Surface <span class="font-mono text-xs">{esc(str(surf["surface_id"]))}</span> '
+                    f'{esc(str(tuple(surf["miller_index"])) if surf["miller_index"] else "?")} '
+                    f'<span class="text-slate-400">&middot; {len(surf["reaction_candidates"])} candidates</span></div>'
+                    f'<img src="{_fig_to_data_uri(plot_surface_paths(surf, reaction, reaction_path)[0])}" '
+                    f'alt="Reaction paths on surface {esc(str(surf["surface_id"]))}" '
+                    'class="block w-full max-w-[1100px] mx-auto p-2" /></div>'
+                    for surf in s["surfaces"] if surf["best_candidate"]))
         elif s["surfaces"]:
             fed_block = ('<p class="text-sm text-slate-400 italic">'
                          "no reaction-path candidates for this bulk's surfaces</p>")
@@ -2945,7 +3005,6 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                   <th class="px-4 py-3">Best &eta;</th>
                   <th class="px-4 py-3" title="In-plane supercell repeat (nx, ny) the best candidate's clean slab was built on, before the adsorbate was placed">
                     Repeat (n<sub>x</sub>, n<sub>y</sub>)</th>
-                  <th class="px-4 py-3" title="What happened to the adsorption sites on this surface">Adsorbate screen</th>
                 </tr>
               </thead>
               <tbody>{surface_rows_html}</tbody>
@@ -3035,12 +3094,12 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                 </div>
                 <div>
                   <dt class="font-semibold text-slate-900">Adsorbate screen</dt>
-                  <dd>What happened to the adsorption sites tried on this surface: sites where an adsorbate
+                  <dd>The row under each surface: what happened to the adsorption sites tried on this surface: sites where an adsorbate
                     could not be placed, relaxations that failed or did not converge, adsorption sets rejected
                     by the sanity checks (with adsorbate and reason), sets missing a pathway intermediate,
                     candidates above the &eta; limit, and the number of candidates stored. A rejected or failed
                     intermediate leaves its site incomplete: the site gives no single-site candidate, but its
-                    other valid intermediates still enter the most-stable ladder. The last lines give the
+                    other valid intermediates still enter the most-stable ladder. The last items give the
                     intermediates left out because they are bonded to a lattice O and the number of
                     most-stable ladders (one per supercell) stored. <em>not screened</em>: the surface was not
                     among the lowest-energy surfaces of its bulk that are screened.</dd>
