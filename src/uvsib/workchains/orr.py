@@ -12,6 +12,11 @@ Supported pathways
 
 Gas-phase references (O2, H2, H2O, and H2O2 for the 2e- route) arrive inside
 adsorption_energies, computed per-molecule from molecular_references/*.vasp.
+
+Gas limit (4e_associative, 2e_to_h2o2): O2 that binds less than the gas stays
+in the gas (utils.che_overpotential): G_eff(*O2) = min(G(*O2), G(*) + G(O2)),
+with O2 derived from H2O. O2(g) + (H+ + e-) -> *OOH is then one step, as in
+Norskov 2004, and a site where *O2 desorbed counts at the gas level.
 """
 
 from uvsib.workchains.utils import load_zpe, che_overpotential
@@ -37,6 +42,7 @@ ORR_PATHWAYS = {
     "4e_associative": {
         "equilibrium_potential": 1.23,   # V vs RHE (O2/H2O 4e- equilibrium)
         "n_electrons": 4,
+        "gas_limit": ["*O2"],            # *O2 above O2(g) stays in the gas (utils.che_overpotential)
         "steps": [
             {},
             {'*O2':     +1, '*':       -1, 'O2': -1, 'e-': 0, 'H+': 0},       # O2 + * → *O2 (chemical adsorption)
@@ -68,6 +74,7 @@ ORR_PATHWAYS = {
         "equilibrium_potential": 0.70,   # V vs RHE (O2/H2O2(aq) 2e- equilibrium)
         "n_electrons": 2,
         "pin_total": True,
+        "gas_limit": ["*O2"],
         "steps": [
             {},
             {'*O2':     +1, '*':       -1, 'O2': -1, 'e-': 0, 'H+': 0},       # O2 + * → *O2
@@ -133,4 +140,5 @@ def calculate_orr_overpotential(adsorption_energies, pathway_name):
         pathway["equilibrium_potential"], reduction=True,
         n_electrons=pathway["n_electrons"],   # checked against the steps
         pin_total=pathway.get("pin_total", False),   # only 2e_to_h2o2 (H2O2 release)
+        gas_limit=pathway.get("gas_limit"),
     )

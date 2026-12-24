@@ -7,7 +7,8 @@ from aiida.orm import Str, List, Dict
 from uvsib.db.tables import DBSurface
 from uvsib.db.utils import add_surface_ml_adsorbate, update_json_path_by_id
 from uvsib.db.utils import query_by_columns
-from uvsib.workchains.utils import get_code, get_model_device, che_pathway, che_step_analysis
+from uvsib.workchains.utils import (get_code, get_model_device, che_pathway, che_step_analysis,
+                                    che_gas_limit, gas_limit_used)
 from uvsib.workchains.oer import calculate_oer_overpotential
 from uvsib.workchains.co2rr import calculate_co2rr_overpotential
 from uvsib.workchains.noxrr import calculate_noxrr_overpotential, noxrr_descriptors
@@ -272,6 +273,10 @@ class AdsorbatesWorkChain(WorkChain):
                 flags = lattice_oxygen_flags(adsorb_set["structures"])
                 if flags:
                     attributes["lattice_o"] = flags
+                # adsorbates at the gas level: desorbed, or bound above the gas
+                at_gas = gas_limit_used(self.ctx.reaction, self.ctx.reaction_path, energy_set, dG_steps)
+                if at_gas:
+                    attributes["gas_limit"] = at_gas
                 self._store_row(store, energy_set, adsorb_set, eta, dG_steps, dG_cumulative, attributes)
 
             # -- most-stable-site ladder, one per supercell repeat --
@@ -285,6 +290,11 @@ class AdsorbatesWorkChain(WorkChain):
                     diag["n_lattice_o"][name] = diag["n_lattice_o"].get(name, 0) + n
                 energy_set = ladder["energies"]
                 try:
+                    # a gas-limit species without a valid structure takes the
+                    # gas level only where it was seen to desorb
+                    for name in che_gas_limit(self.ctx.reaction, self.ctx.reaction_path):
+                        if name not in energy_set and not ladder["desorbed"].get(name):
+                            raise KeyError(name)
                     eta, dG_steps, dG_cumulative = calc_method(dict(energy_set), self.ctx.reaction_path)
                 except KeyError as missing:
                     name = str(missing.args[0])
@@ -308,6 +318,15 @@ class AdsorbatesWorkChain(WorkChain):
                     "n_lattice_o": ladder["n_lattice_o"],
                     "lattice_o_cutoff": LATTICE_O_CUTOFF,
                 }
+                at_gas = gas_limit_used(self.ctx.reaction, self.ctx.reaction_path, energy_set, dG_steps)
+                if at_gas:
+                    attributes["gas_limit"] = at_gas
+                    attributes["sources"] = dict(ladder["sources"])
+                    for name in at_gas:
+                        if name not in energy_set:   # desorbed everywhere: no structure
+                            attributes["sources"][name] = {"site_type": "gas", "ads_coord": None,
+                                                           "energy": None, "from": "gas"}
+                    attributes["desorbed"] = ladder["desorbed"]
                 self._store_row(store, energy_set, adsorb_set, eta, dG_steps, dG_cumulative, attributes)
 
         for diag in self.ctx.diagnostics.values():

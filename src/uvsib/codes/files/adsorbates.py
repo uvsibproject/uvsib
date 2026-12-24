@@ -552,12 +552,19 @@ class ReactionPathway:
         steps: Ordered list of :class:`ReactionStep` objects.
         selectivity_metals: Metals where this pathway dominates in DFT/expt.
         overall_reaction: Balanced overall equation string.
+        gas_limit: Adsorbates (info['adsorbate'] names, e.g. '*CO') that may
+            leave into their gas: one that desorbs during relaxation does not
+            make its set incomplete, the set is marked instead and the
+            reaction calculator uses the gas level (workchains/utils.py,
+            che_overpotential). Must match the gas_limit of the pathway
+            dict in workchains/.
     """
     name: str
     description: str
     steps: List[ReactionStep]
     selectivity_metals: List[str] = field(default_factory=list)
     overall_reaction: str = ""
+    gas_limit: List[str] = field(default_factory=list)
 
     @property
     def intermediates(self) -> List[str]:
@@ -894,6 +901,7 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
         description="CO2 reduction to CO via carboxyl intermediate",
         overall_reaction="CO2 + 2(H+ + e-) → CO + H2O",
         selectivity_metals=["Au", "Ag", "Zn"],
+        gas_limit=["*CO"],
         steps=[
             ReactionStep(
                 reactant="CO2_ads", product="COOH",
@@ -2146,6 +2154,7 @@ def generate_orr_adsorbates(pathway_name: str) -> tuple:
         description="4e⁻ ORR via *O2 → *OOH → *O → *OH → H2O (associative)",
         overall_reaction="O2 + 4(H+ + e-) → 2 H2O",
         selectivity_metals=["Pt", "Pd", "Pt3Ni", "Ir"],
+        gas_limit=["*O2"],
         steps=[
             ReactionStep(
                 reactant="O2_ads", product="OOH",
@@ -2204,6 +2213,7 @@ def generate_orr_adsorbates(pathway_name: str) -> tuple:
         description="2e⁻ ORR producing H2O2 via *OOH (no O-O bond cleavage)",
         overall_reaction="O2 + 2(H+ + e-) → H2O2",
         selectivity_metals=["Au", "Hg", "Co-N4", "Fe-N4"],
+        gas_limit=["*O2"],
         steps=[
             ReactionStep(
                 reactant="O2_ads", product="OOH",
@@ -2690,6 +2700,7 @@ def generate_adsorbed_structures(reaction: str, pathway_name: str = "") -> dict:
 
     return {"sets": adsorption_sets, "gas_refs": gas_refs,
             "expected_graphs": expected_graphs,
+            "gas_limit": list(getattr(pathway_obj, "gas_limit", None) or []),
             "placement": {"n_sites": n_sites, "n_placement_failed": n_placement_failed,
                           "n_placement_failed_ads": n_placement_failed_ads,
                           "identity_check_skipped": bad_references}}
@@ -2766,6 +2777,9 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
     adsorption_sets = result["sets"]
     gas_refs = result["gas_refs"]
     expected_graphs = result.get("expected_graphs", {})
+    # adsorbates that may leave into their gas (ReactionPathway.gas_limit)
+    gas_limit = set(result.get("gas_limit") or [])
+    n_gas_limit = 0
 
     # Relax each pathway-required gas reference once. These energies are
     # appended (in the same JSON-encoded form) to every relaxed_set below, so
@@ -2826,6 +2840,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
             ads_coords = adsorb_set["ads_coord"]
             n_expected = adsorb_set.get("n_expected", len(adsorb_set["structures"]))
             relaxed_structures = []
+            desorbed = []    # gas-limit adsorbates that left the surface
             for adsorbed in adsorb_set["structures"]:
                 adsorbed.calc = calc
                 relax = BFGSLineSearch(adsorbed, maxstep=0.1, logfile='opt.log')
@@ -2859,12 +2874,22 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                             clean_slab_atoms=(clean_slab if check_slab_integrity else None),
                             slab_max_disp=slab_max_disp)
                         if not verdict.ok:
+                            # a gas-limit adsorbate that left the surface is
+                            # the gas state, not a failure: the set stays
+                            # usable and is marked (counted at the gas level)
+                            left = name in gas_limit and verdict.reason.startswith(
+                                ("desorbed", "moved to the bottom face"))
                             rejected.append({
                                 "adsorbate": name,
                                 "site_type": site_type,
                                 "ads_coord": ads_coords.tolist(),
                                 "repeat": list(adsorb_set["repeat"]),
-                                "reason": verdict.reason})
+                                "reason": verdict.reason + ("; counted at the gas level" if left else ""),
+                                **({"gas_limit": True} if left else {})})
+                            if left:
+                                desorbed.append(name)
+                                n_gas_limit += 1
+                                continue
                             num_failed += 1
                             n_rejected += 1
                             continue
@@ -2875,21 +2900,26 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
             # Complete sets (every pathway adsorbate placed, relaxed and valid)
             # keep their old format; the valid adsorbates of incomplete sets
             # are kept separately, without the shared references.
-            if relaxed_structures and len(relaxed_structures) == n_expected:
+            # A desorbed gas-limit adsorbate counts as present (its gas
+            # level is used); "gas_limit" lists it.
+            marker = {"gas_limit": desorbed} if desorbed else {}
+            if relaxed_structures and len(relaxed_structures) + len(desorbed) == n_expected:
                 relaxed_set = {
                     "site_type": site_type,
                     "ads_coord": ads_coords.tolist(),
                     "repeat": adsorb_set["repeat"],
                     "structures": (relaxed_structures
                                    + relaxed_refs_json
-                                   + [clean_slab_json])}
+                                   + [clean_slab_json]),
+                    **marker}
                 relaxed_sets.append(relaxed_set)
-            elif relaxed_structures:
+            elif relaxed_structures or desorbed:
                 partial_sets.append({
                     "site_type": site_type,
                     "ads_coord": ads_coords.tolist(),
                     "repeat": adsorb_set["repeat"],
-                    "structures": relaxed_structures})
+                    "structures": relaxed_structures,
+                    **marker})
 
     # Layer 4 (opt-in): ensemble energy-outlier rejection across sites.
     n_outliers = 0
@@ -2906,6 +2936,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
         "n_relax_error": n_relax_error,
         "n_not_converged": n_not_converged,
         "n_rejected": n_rejected,
+        "n_gas_limit": n_gas_limit,
         "n_outliers": n_outliers,
         "n_relaxed": len(relaxed_sets),
         "n_partial": len(partial_sets),

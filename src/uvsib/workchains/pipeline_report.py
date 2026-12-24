@@ -407,6 +407,8 @@ def reaction_results(chemical_formula, reaction, reaction_path):
             "n_lattice_o": (row.attributes or {}).get("n_lattice_o"),
             # single-site rows: intermediates bonded to a lattice O
             "lattice_o": (row.attributes or {}).get("lattice_o"),
+            # adsorbates at the gas level (desorbed, or bound above the gas)
+            "gas_limit": (row.attributes or {}).get("gas_limit"),
         })
     for candidates in by_uuid.values():
         candidates.sort(key=_rank_key)
@@ -563,6 +565,17 @@ def adsorbate_diagnostic_parts(diag):
         parts.append("identity check skipped for " + ", ".join(summary["identity_check_skipped"])
                      + " (bad reference geometry)")
     rejected = diag.get("rejected") or []
+    # gas-limit adsorbates that left the surface are not failures (the gas
+    # level is used, utils.che_overpotential): reported on their own
+    gas_suffix = "; counted at the gas level"
+    at_gas = [r for r in rejected if str(r["reason"]).endswith(gas_suffix)]
+    rejected = [r for r in rejected if not str(r["reason"]).endswith(gas_suffix)]
+    if at_gas:
+        per_ads = defaultdict(int)
+        for r in at_gas:
+            per_ads[r["adsorbate"]] += r["count"]
+        parts.append("left into the gas (counted at the gas level): "
+                     + ", ".join(f"{k} ×{v}" for k, v in sorted(per_ads.items())))
     n_rejected = sum(r["count"] for r in rejected)
     if n_rejected:
         detail = ", ".join(f"{r['adsorbate']} {r['reason']} ×{r['count']}" for r in rejected)
@@ -2430,6 +2443,17 @@ def _ladder_detail(candidate, esc):
     return out
 
 
+def _gas_limit_note(candidate, esc):
+    """A line under an eta whose path takes an adsorbate at its gas level."""
+    names = (candidate or {}).get("gas_limit")
+    if not names:
+        return ""
+    title = ("the adsorbate binds less strongly than its gas (or desorbed during relaxation), so the "
+             "path goes through the gas: G = min(G(*X), G(*) + G(X, gas)), the standard CHE scheme")
+    return (f'<div class="text-xs text-slate-500 mt-1" title="{esc(title)}">'
+            + esc("at the gas level: " + ", ".join(names)) + "</div>")
+
+
 def _single_site_note(best, single, esc):
     """The lowest single-site eta under a ladder eta (or under a surface
     without one), labelled as biased."""
@@ -2478,7 +2502,7 @@ def _eta_cell(best, esc, single=None):
     if given, the lowest single-site eta ``single`` as a secondary value."""
     if not best:
         return "&mdash;"
-    extra = _ladder_detail(best, esc) + _single_site_note(best, single, esc)
+    extra = _ladder_detail(best, esc) + _gas_limit_note(best, esc) + _single_site_note(best, single, esc)
     unc = best.get("uncertainty")
     if not unc:
         return f'{best["eta"]:.3f} V' + extra
@@ -3213,7 +3237,10 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     supercell, every intermediate takes its lowest-energy valid configuration on the surface
                     (the standard CHE analysis), and the supercell with the lowest &eta; is shown, with the site
                     of each intermediate. Intermediates whose O is bonded to a lattice O of an oxide
-                    (O&ndash;O &lt; 1.65 &Aring;, a peroxo species) are left out. <em>Best single site</em>, in
+                    (O&ndash;O &lt; 1.65 &Aring;, a peroxo species) are left out. An adsorbate that binds
+                    less strongly than its gas (CO in CO<sub>2</sub>&rarr;CO, O<sub>2</sub> in the associative
+                    and 2e<sup>&minus;</sup> ORR) is taken at the gas level, also where it desorbed during
+                    relaxation (<em>at the gas level</em>; standard CHE scheme). <em>Best single site</em>, in
                     grey, is the lowest &eta; over sites that hold every intermediate on the same starting
                     site; as the minimum over many sites it is biased low and is not comparable with
                     literature values. A surface whose ladders all lie above the &eta; limit shows

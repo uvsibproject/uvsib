@@ -19,6 +19,13 @@ thermodynamic pin closes that chemical step: the gas-reference residual lands
 there instead of in an electrochemical step, and E(*CO) enters eta through the
 neighbouring electrochemical step. The closed step is reported (as a chemical
 step) next to eta: a strongly uphill *CO -> CO(g) marks CO poisoning.
+
+In co2_to_co, CO that binds less than the gas leaves (gas limit,
+utils.che_overpotential): G_eff(*CO) = min(G(*CO), G(*) + G(CO, gas)), with
+the gas level set by the pinned total. *COOH -> CO(g) + H2O is then one
+electrochemical step, and a site where *CO desorbed during relaxation counts
+at the gas level instead of being dropped. Not in the co_to_* routes: there
+CO must bind to be reduced.
 """
 
 from uvsib.workchains.utils import load_zpe, che_overpotential
@@ -42,6 +49,7 @@ CO2RR_PATHWAYS = {
     "co2_to_co": {
         "equilibrium_potential": -0.11,  # V vs RHE (CO2/CO, standard dGf)
         "n_electrons": 2,
+        "gas_limit": ["*CO"],            # *CO above CO(g) leaves (utils.che_overpotential)
         "steps": [
             {},
             {'*COOH': +1, '*':   -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2 + (H+ + e-) → *COOH
@@ -160,7 +168,8 @@ def calculate_co2rr_overpotential(adsorption_energies, pathway_name):
         DFT or ML energies of surface intermediates. Required keys depend
         on the pathway. 'co2_to_co' and the routes starting from CO(g)
         ('co_to_ch4', 'co_to_ch3oh', 'co_to_c2h4') need '*CO' and the CO(g)
-        reference 'CO'.
+        reference 'CO'; in 'co2_to_co' a missing '*CO' (desorbed) counts at
+        the gas level.
     pathway_name : str
         One of: 'co2_to_co', 'co2_to_hcooh', 'co_to_ch4',
                 'co_to_ch3oh', 'co_to_c2h4', 'co2_to_ch4', 'co2_to_ch3oh'.
@@ -198,4 +207,5 @@ def calculate_co2rr_overpotential(adsorption_energies, pathway_name):
         pathway["equilibrium_potential"], reduction=True,
         n_electrons=pathway["n_electrons"], pin_total=True,
         pin_step=pathway.get("pin_step", -1),
+        gas_limit=pathway.get("gas_limit"),
     )

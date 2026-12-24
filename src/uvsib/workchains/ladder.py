@@ -118,7 +118,12 @@ def most_stable_sets(complete_sets, energy_key, partial_sets=(), clean_slabs=(),
              "sources": {species: {"site_type", "ads_coord", "energy",
                                    "from": "complete" | "partial"}},
              "n_valid": {species: usable structures},
-             "n_lattice_o": {species: structures left out (lattice-O bond)}}
+             "n_lattice_o": {species: structures left out (lattice-O bond)},
+             "desorbed": {species: sets where it left into its gas}}
+
+        ``desorbed`` counts the sets' ``"gas_limit"`` markers (a gas-limit
+        adsorbate that desorbed, see ReactionPathway.gas_limit); such a
+        species may take the gas level when it has no valid structure.
 
         ``energies`` is what the reaction function takes; a species with no
         usable structure is absent from it (the caller handles the KeyError).
@@ -128,7 +133,8 @@ def most_stable_sets(complete_sets, energy_key, partial_sets=(), clean_slabs=(),
     def group(repeat):
         key = _repeat_key(repeat)
         return groups.setdefault(key, {"repeat": list(key), "clean": None, "refs": {},
-                                       "best": {}, "n_valid": {}, "n_lattice_o": {}})
+                                       "best": {}, "n_valid": {}, "n_lattice_o": {},
+                                       "desorbed": {}})
 
     for item in clean_slabs or ():
         if item.get("repeat") is not None:
@@ -143,6 +149,8 @@ def most_stable_sets(complete_sets, energy_key, partial_sets=(), clean_slabs=(),
     decoded_sets = []
     for origin, s in sources:
         g = group(s["repeat"])
+        for name in s.get("gas_limit") or ():
+            g["desorbed"][name] = g["desorbed"].get(name, 0) + 1
         decoded = [(enc, jsonio.decode(enc)) for enc in s["structures"]]
         for enc, atoms in decoded:
             name = atoms.info.get("adsorbate")
@@ -198,5 +206,6 @@ def most_stable_sets(complete_sets, energy_key, partial_sets=(), clean_slabs=(),
                         for name in names},
             "n_valid": dict(g["n_valid"]),
             "n_lattice_o": dict(g["n_lattice_o"]),
+            "desorbed": dict(g["desorbed"]),
         })
     return ladders

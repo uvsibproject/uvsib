@@ -306,6 +306,32 @@ older surfaces, on surfaces with equal sides unless a bulk has none. AKMC, for a
 any ladder row, starts only from single-site rows without
 `attributes["lattice_o"]`.
 
+### Gas limit (CO2 -> CO, associative and 2e- ORR)
+
+An adsorbed molecule that a chemical step exchanges with its gas (`*CO ->
+CO(g)` in `co2_to_co`, `O2 -> *O2` in `4e_associative` and `2e_to_h2o2`) is
+taken at the lower of its adsorbed and gas levels, the standard CHE scheme
+(`gas_limit` in the pathway dicts, `utils.che_overpotential`):
+
+    G_eff(*X) = min(G(*X), G(*) + G(X, gas))
+
+If the gas is lower, the neighbouring electrochemical step goes straight to
+(from) the gas and the chemical step becomes 0. The gas level is the one
+the pathway's own references give: the pinned total in CO2 -> CO, O2 derived
+from H2O in the ORR. Not used in the `co_to_*` routes: there CO must bind to
+be reduced.
+
+In the job, a gas-limit adsorbate rejected as desorbed or as moved to the
+bottom face no longer makes its set incomplete: the set is kept with
+`"gas_limit": ["*CO"]` and no structure for that species, the rejection is
+logged with "; counted at the gas level" and counted in `summary.n_gas_limit`.
+The most-stable ladder counts these markers per repeat (`desorbed`); a
+species without a valid structure takes the gas level only where it was
+seen to desorb. Rows store `attributes["gas_limit"]` (species at the gas
+level); ladder rows also `"desorbed"` and, for a species with no structure,
+`sources[species] = {"site_type": "gas", "from": "gas"}`. The report shows
+"at the gas level" under the eta.
+
 The eta-threshold filter is active: candidates with `eta > eta_threshold`
 (currently `2.0` for every reaction) are skipped before storage. Only
 candidates within the threshold increment `self.ctx.candidates` and get

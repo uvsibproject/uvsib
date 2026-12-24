@@ -137,9 +137,36 @@ def che_step_analysis(steps, dg_steps, reduction=True):
     }
 
 
+def gas_limit_pairs(steps, gas_limit):
+    """``[(species, chemical, neighbour, desorbs)]`` of a pathway's gas-limit
+    species (see ``che_overpotential``): the index of the chemical step that
+    exchanges ``species`` with its gas, the index of the electrochemical step
+    on the other side of ``species``, and whether the chemical step releases
+    the gas (``*CO -> CO(g)``, True) or consumes it (``O2 -> *O2``, False).
+    Indices count the real steps (the ``{}`` marker not counted). Raises
+    ValueError when ``species`` is not in exactly one chemical step and one
+    electrochemical neighbour."""
+    real = [r for r in steps if r]
+    pairs = []
+    for species in gas_limit or ():
+        holders = [i for i, r in enumerate(real) if species in step_species(r)]
+        chem = [i for i in holders if step_counts(real[i])[0] == 0]
+        if len(holders) != 2 or len(chem) != 1:
+            raise ValueError(f"gas limit {species!r}: needs one chemical and one electrochemical step, "
+                             f"found steps {holders}")
+        c = chem[0]
+        k = next(i for i in holders if i != c)
+        desorbs = step_species(real[c])[species] < 0
+        if abs(k - c) != 1 or (k > c) == desorbs:
+            raise ValueError(f"gas limit {species!r}: the electrochemical step must form it right "
+                             f"before its desorption, or consume it right after its adsorption")
+        pairs.append((species, c, k, desorbs))
+    return pairs
+
+
 def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
                       reduction=True, n_electrons=None, pin_total=False,
-                      pin_step=-1):
+                      pin_step=-1, gas_limit=None):
     """Free-energy diagram and thermodynamic overpotential for a CHE pathway.
 
     This is the shared core for every electrochemical reaction calculator
@@ -193,6 +220,23 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
     nitrate-consuming FIRST step (``pin_step=0``) for NO3- reduction. Pinning
     does not remove reference error that sits in a non-closed step.
 
+    Gas limit (``gas_limit``, list of species)
+    -------------------------------------------
+    For an adsorbed molecule that a chemical step exchanges with its gas
+    (``*CO -> CO(g) + *`` in CO2 -> CO, ``O2 + * -> *O2`` in the associative
+    ORR), the state on the path is the lower of the two:
+
+        G_eff(*X) = min(G(*X), G(*) + G(X, gas))      (standard CHE scheme)
+
+    If the gas is lower, the electrochemical step next to *X goes straight
+    to (or from) the gas: it takes over the chemical step's dG, which becomes
+    0. The gas level is the one the chemical step implies, after the pin if
+    that step is the closed one (CO2 -> CO: the experimental total, not the
+    computed CO molecule). If *X is absent from ``local_energy`` (it desorbed
+    at every try, see AdsorbatesWorkChain), the gas level is used; the merged
+    step then does not need E(*X). ``gas_limit_used`` tells which species
+    took the gas level.
+
     Overpotential
     -------------
     From the limiting potential of the electrochemical steps only, each
@@ -211,10 +255,21 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
     U = 0 V (matching oer.py).
     """
     real = [r for r in steps if r]          # skip the {} reference-state marker
-    dg_steps = [
-        sum((local_energy[q] + zpe[q]) * coeff for q, coeff in step_species(r).items())
-        for r in real
-    ]
+    pairs = gas_limit_pairs(real, gas_limit)
+    absent = {species for species, *_ in pairs if species not in local_energy}
+
+    def step_dg(species_coeffs):
+        return sum((local_energy[q] + zpe[q]) * coeff for q, coeff in species_coeffs.items())
+
+    dg_steps = [0.0 if absent & set(step_species(r)) else step_dg(step_species(r)) for r in real]
+    for species, c, k, _ in pairs:
+        if species in absent:
+            # both steps around the missing *X as one: *X cancels
+            merged = dict(step_species(real[k]))
+            for q, coeff in step_species(real[c]).items():
+                merged[q] = merged.get(q, 0) + coeff
+            dg_steps[k] = step_dg({q: v for q, v in merged.items() if abs(v) > 1e-12})
+            dg_steps[c] = 0.0
 
     # A given n_electrons must match the steps (pinned or not): a pathway whose
     # cycle does not close is refused rather than silently evaluated.
@@ -231,6 +286,13 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
         closed = range(len(dg_steps))[pin_step]   # normalises -1; IndexError if out of range
         dg_steps[closed] = g_total - sum(
             dg for i, dg in enumerate(dg_steps) if i != closed)
+
+    # gas limit: the lower of *X and the gas state (after the pin, so a closed
+    # chemical step gives the gas level of the experimental total)
+    for species, c, k, desorbs in pairs:
+        if species in absent or (dg_steps[c] < 0 if desorbs else dg_steps[c] > 0):
+            dg_steps[k] += dg_steps[c]
+            dg_steps[c] = 0.0
 
     u_lim = che_step_analysis(real, dg_steps, reduction)["U_L"]
     overpotential = (equilibrium_potential - u_lim) if reduction \
@@ -254,6 +316,30 @@ _CHE_REACTIONS = {
     "NOXRR": ("noxrr", "NOXRR_PATHWAYS", True),
     "CER": ("cer", "CER_PATHWAYS", False),
 }
+
+
+def che_gas_limit(reaction, reaction_path):
+    """The gas-limit species of a CHE pathway (``[]`` if none / not CHE)."""
+    entry = _CHE_REACTIONS.get((reaction or "").strip().upper())
+    if entry is None:
+        return []
+    import importlib
+    mod_name, dict_name, _ = entry
+    pathways = getattr(importlib.import_module(f"uvsib.workchains.{mod_name}"), dict_name)
+    spec = pathways.get((reaction_path or "").strip().lower()) or {}
+    return list(spec.get("gas_limit") or [])
+
+
+def gas_limit_used(reaction, reaction_path, energies, dg_steps):
+    """Gas-limit species that took the gas level in one evaluated candidate:
+    absent from ``energies``, or their chemical step came out as exactly 0
+    (``che_overpotential`` sets it so when it merges)."""
+    species = che_gas_limit(reaction, reaction_path)
+    if not species or not dg_steps:
+        return []
+    steps, _ = che_pathway(reaction, reaction_path)
+    return [x for x, c, _, _ in gas_limit_pairs(steps, species)
+            if x not in energies or dg_steps[c] == 0.0]
 
 
 def che_pathway(reaction, reaction_path):
