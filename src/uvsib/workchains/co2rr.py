@@ -3,12 +3,22 @@ CO2RR (CO2 Reduction Reaction) overpotential calculator.
 Supported pathways
 ------------------
 co2_to_co     : CO2 → *COOH → *CO → CO(g)  (2e-, needs '*CO' and the CO(g) reference 'CO')
-co2_to_hcooh  : CO2 → HCOOH  (2e-)
+co2_to_hcooh  : CO2 → *OCHO → HCOOH(aq)  (2e-)
 co_to_ch4     : CO(g) → *CO → CH4  (6e-, needs '*CO' and 'CO')
 co_to_ch3oh   : CO(g) → *CO → CH3OH  (4e-, needs '*CO' and 'CO')
 co2_to_ch4    : CO2 → CH4  (8e-, CO2 → *CO of co2_to_co, then the *CO → CH4 tail of co_to_ch4)
 co2_to_ch3oh  : CO2 → CH3OH  (6e-, CO2 → *CO of co2_to_co, then the *CO → CH3OH tail of co_to_ch3oh)
 co_to_c2h4    : 2 CO(g) → 2 *CO → C2H4  (8e-, C-C coupling via *OCCO, needs '*CO' and 'CO')
+
+HCOOH(aq) as the product
+------------------------
+co2_to_hcooh is CO2(g) + 2 (H+ + e-) → HCOOH(aq), U_eq = -0.12 V vs RHE. The
+pin closes the release step on the experimental total +0.24 eV, so
+dG2 = 0.24 - dG1 and eta = |dG1 - 0.12|. The isolated HCOOH molecule is still
+computed, but its energy cancels out; no explicit entropy or solvation term is
+added. Acid-base speciation is not modelled: HCOOH(aq) <=> H+ + HCOO-(aq),
+pKa about 3.75 at 298.15 K, so at neutral and alkaline pH the predominant
+dissolved product is formate, not HCOOH(aq).
 
 CO as a gas
 -----------
@@ -58,12 +68,12 @@ CO2RR_PATHWAYS = {
         ],
     },
     "co2_to_hcooh": {
-        "equilibrium_potential": -0.12,  # V vs RHE (CO2/HCOOH)
+        "equilibrium_potential": -0.12,  # V vs RHE (CO2(g)/HCOOH(aq))
         "n_electrons": 2,
         "steps": [
             {},
-            {'*OCHO': +1, '*':     -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2 + (H+ + e-) → *OCHO
-            {'*':     +1, 'HCOOH': +1, '*OCHO': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OCHO + (H+ + e-) → HCOOH(g) + *
+            {'*OCHO': +1, '*':     -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2(g) + * + (H+ + e-) → *OCHO
+            {'*':     +1, 'HCOOH': +1, '*OCHO': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OCHO + (H+ + e-) → HCOOH(aq) + * (closed by the pin)
         ],
     },
     "co_to_ch4": {

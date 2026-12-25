@@ -1031,7 +1031,7 @@ _PATHWAY_TITLES = {
     },
     "CO2RR": {
         "co2_to_co": "CO₂ reduction to CO",
-        "co2_to_hcooh": "CO₂ reduction to HCOOH",
+        "co2_to_hcooh": "CO₂ reduction to HCOOH(aq)",
         "co_to_ch4": "CO reduction to CH₄",
         "co_to_ch3oh": "CO reduction to CH₃OH",
         "co2_to_ch4": "CO₂ reduction to CH₄",
@@ -1057,7 +1057,7 @@ _PATHWAY_TITLES = {
 
 def pathway_title(reaction, reaction_path):
     """Readable name for (reaction, reaction_path), e.g. ("CO2RR",
-    "co2_to_hcooh") -> "CO₂ reduction to HCOOH"; "REACTION / path" if the
+    "co2_to_hcooh") -> "CO₂ reduction to HCOOH(aq)"; "REACTION / path" if the
     pair is not in ``_PATHWAY_TITLES``."""
     rxn = (reaction or "").strip().upper()
     rp = (reaction_path or "").strip().lower()

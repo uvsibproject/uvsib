@@ -927,7 +927,7 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
     _reg(ReactionPathway(
         name="co2_to_hcooh",
         description="CO2 reduction to formic acid via formate intermediate",
-        overall_reaction="CO2 + 2(H+ + e-) → HCOOH",
+        overall_reaction="CO2 + 2(H+ + e-) → HCOOH(aq)",
         selectivity_metals=["Pd", "In", "Sn"],
         steps=[
             ReactionStep(
@@ -939,7 +939,7 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
                 reactant="OCHO", product="CO2_ads",  # product released
                 step_type="electrochemical", electrons=-1, protons=1,
                 released=["HCOOH"],
-                notes="HCOOH desorbs; surface returns to clean",
+                notes="HCOOH(aq) released; surface returns to clean",
             ),
         ],
     ))

@@ -368,7 +368,7 @@
           <tr><td><a class="rx-link" href="#cer">CER</a></td><td class="eq">volmer_heyrovsky</td><td><span class="type-pill anodic"><span class="dot"></span>anodic</span></td><td class="num">2</td><td class="num">1.36</td><td>2 Cl⁻ → Cl₂ + 2e⁻, via *Cl, electrochemical desorption</td></tr>
           <tr><td><a class="rx-link" href="#cer">CER</a></td><td class="eq">krishtalik</td><td><span class="type-pill anodic"><span class="dot"></span>anodic</span></td><td class="num">2</td><td class="num">1.36</td><td>2 Cl⁻ → Cl₂ + 2e⁻, O-covered oxide route via *OCl</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_co</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">−0.11</td><td>CO₂ → CO(g), via *COOH and *CO desorption</td></tr>
-          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_hcooh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">−0.12</td><td>CO₂ → HCOOH, via *OCHO</td></tr>
+          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_hcooh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">−0.12</td><td>CO₂ → HCOOH(aq), via *OCHO</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.26</td><td>CO(g) → *CO → CH₄, via *CHO → *CHOH → *CH → *CH₂ → *CH₃</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch3oh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">4</td><td class="num">0.09</td><td>CO(g) → *CO → CH₃OH, via *CHO → *CHOH → *CH₂OH</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_ch4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.17</td><td>CO₂ → CH₄, full chain: co2_to_co spliced onto co_to_ch4</td></tr>
@@ -610,10 +610,11 @@
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">CO₂ + H⁺ + e⁻ → *OCHO</td><td class="desc">CO₂ is activated via O-bound formate rather than C-bound carboxyl.</td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*OCHO + H⁺ + e⁻ → HCOOH(g) + *</td><td class="desc">Formate is hydrogenated and desorbs as formic acid.</td></tr>
+          <tr><td class="step-num">1</td><td class="eq">CO₂(g) + * + H⁺ + e⁻ → *OCHO</td><td class="desc">CO₂ is activated via O-bound formate rather than C-bound carboxyl.</td></tr>
+          <tr><td class="step-num">2</td><td class="eq">*OCHO + H⁺ + e⁻ → HCOOH(aq) + *</td><td class="desc">Formate is hydrogenated and released as formic acid (step closed on the aqueous reference).</td></tr>
         </tbody>
       </table></div>
+      <p class="pathway-footnote">U<sub>eq</sub> = −0.12 V vs RHE is the CO₂(g)/HCOOH(aq) couple: CO₂(g) + 2H⁺ + 2e⁻ → HCOOH(aq). The steps are closed on this experimental total, +2 × 0.12 = +0.24 eV, in step 2; the computed gas-phase HCOOH energy therefore cancels out, and no separate entropy or solvation term is added. Acid–base speciation, HCOOH(aq) ⇌ H⁺ + HCOO⁻(aq) with pKₐ ≈ 3.75 at 298.15 K, is not modelled: at neutral and alkaline pH the predominant dissolved product is formate, not HCOOH(aq).</p>
     </div>
 
     <div class="pathway">
