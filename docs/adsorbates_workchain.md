@@ -421,7 +421,7 @@ Runner-level generation and validation parameters:
 | `graph_tol` | Runner default `_ADSORBATE_BOND_TOL = 1.25` | Molecular-identity bond graph tolerance. |
 | `check_slab_integrity` | Runner default `False` | Optional slab reconstruction filter. |
 | `check_energy_outliers` | Runner default `False` | Optional MAD outlier filter across adsorption-site energies. |
-| `multi_azimuth` | `input.yaml`, default `False` | OER only: start `*OH` from 2 and `*OOH` from 4 azimuths per site (`OER_AZIMUTHS`), up to 7 relaxations per site instead of 3. The most stable valid one stands for the site; the others are kept in `partial` (marked `alternative`) for the most-stable ladder. |
+| `multi_azimuth` | `input.yaml`, default `False` | Start tilted adsorbates from several azimuths per site (`START_AZIMUTHS`): OER `*OH` 2 and `*OOH` 4, ORR `*OOH` 4, CO2RR `*COOH` 4. Relaxations per site: OER 7 instead of 3, ORR 4e_associative 7 instead of 4, CO2 to CO 5 instead of 2. Other adsorbates and reactions start once. The most stable valid one stands for the site; the others are kept in `partial` (marked `alternative`) for the most-stable ladder. |
 
 Global pipeline parameters:
 

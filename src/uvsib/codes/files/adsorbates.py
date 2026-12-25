@@ -2559,21 +2559,25 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
     return pathway, adsorbates
 
 
-# Starting azimuths (degrees about the surface normal) per OER intermediate, used
-# with multi_azimuth. The site finder returns one representative of each group
+# Starting azimuths (degrees about the surface normal) per reaction and
+# intermediate, used with multi_azimuth. An intermediate not listed starts once. The site finder returns one representative of each group
 # of symmetry-equivalent sites, and which one can differ between runs; a tilted
 # adsorbate with a single fixed azimuth points at other neighbours on each of
-# them. 0 is the only start without multi_azimuth and stays first. *O has no
-# azimuth. On hexagonal or oblique surfaces 90-degree steps do not follow the
+# them. 0 is the only start without multi_azimuth and stays first. *OH is built
+# tilted for OER but upright for ORR, where an azimuth would change nothing. On hexagonal or oblique surfaces 90-degree steps do not follow the
 # symmetry of the site.
-OER_AZIMUTHS = {"*O": (0,), "*OH": (0, 180), "*OOH": (0, 90, 180, 270)}
+START_AZIMUTHS = {
+    "OER": {"*OH": (0, 180), "*OOH": (0, 90, 180, 270)},
+    "ORR": {"*OOH": (0, 90, 180, 270)},
+    "CO2RR": {"*COOH": (0, 90, 180, 270)},
+}
 
 
 def start_azimuths(reaction: str, name: str, multi_azimuth: bool) -> tuple:
-    """Starting azimuths of adsorbate ``name``; only OER has more than one."""
-    if multi_azimuth and reaction == "OER":
-        return OER_AZIMUTHS.get(name, (0,))
-    return (0,)
+    """Starting azimuths of adsorbate ``name`` (see START_AZIMUTHS)."""
+    if not multi_azimuth:
+        return (0,)
+    return START_AZIMUTHS.get(reaction, {}).get(name, (0,))
 
 
 def rotate_adsorbate(mol: Molecule, degrees: float) -> Molecule:
@@ -2606,8 +2610,8 @@ def generate_adsorbed_structures(reaction: str, pathway_name: str = "",
     pathway_name : str, optional
         Pathway name (required for everything except OER).
     multi_azimuth : bool, optional
-        Start each adsorbate from several azimuths per site (OER only, see
-        OER_AZIMUTHS). A set then holds several structures per adsorbate, told
+        Start each adsorbate from several azimuths per site (those in
+        START_AZIMUTHS). A set then holds several structures per adsorbate, told
         apart by ``info['azimuth']``.
 
     Returns
@@ -2791,7 +2795,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
         Tolerances for the binding (layer 1), identity (layer 2), slab-integrity
         (layer 3) and energy-outlier (layer 4) checks respectively.
     multi_azimuth : bool, optional
-        Several starting azimuths per adsorbate and site (OER only). The most
+        Several starting azimuths per site (START_AZIMUTHS). The most
         stable valid structure of each adsorbate stands for the site; the other
         valid ones go to "partial" as an entry marked ``"alternative"``, so the
         most-stable-site ladder can still take one of them if the lowest is
@@ -3065,7 +3069,7 @@ if __name__ == "__main__":
     parser.add_argument("--energy_mad_factor", type=float, default=5.0,
                         help="layer 4: outlier cut in robust standard deviations")
     parser.add_argument("--multi-azimuth", action="store_true",
-                        help="start OH and OOH from several azimuths per site (OER only)")
+                        help="start tilted adsorbates from several azimuths per site (START_AZIMUTHS)")
     args = parser.parse_args()
 
     from _calculators import make_calculator
