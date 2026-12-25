@@ -119,9 +119,9 @@ The platform supports **7 major electrochemical reactions** with multiple pathwa
 1. **'co2_to_co':** CO₂ → *COOH → *CO → CO(g) (Au, Ag, Zn)
 2. **'co2_to_hcooh':** CO₂ → *OCHO → HCOOH(aq) (Pd, In, Sn); U° = −0.12 V vs RHE, steps closed on +0.24 eV; acid–base speciation not modelled (pKₐ ≈ 3.75: formate predominates at neutral and alkaline pH)
 3. **'co_to_ch4':** *CO → *CHO → *CHOH → *CH → *CH₂ → *CH₃ → CH₄(g) (Cu)
-4. **'co_to_ch3oh':** *CO → *CHO → *CHOH → *CH₂OH → CH₃OH(g) (Cu, Mo)
+4. **'co_to_ch3oh':** *CO → *CHO → *CHOH → *CH₂OH → CH₃OH(aq) (Cu, Mo); U° = +0.10 V vs RHE
 5. **'co2_to_ch4':** Full CO₂ → CH₄ chain
-6. **'co2_to_ch3oh':** Full CO₂ → CH₃OH chain
+6. **'co2_to_ch3oh':** Full CO₂ → CH₃OH(aq) chain; U° = +0.03 V vs RHE
 7. **'co_to_c2h4':** C–C coupling: 2 *CO → *OCCO → *CCHO → C₂H₄(g) (Cu)
 
 ---

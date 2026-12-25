@@ -1033,9 +1033,9 @@ _PATHWAY_TITLES = {
         "co2_to_co": "CO₂ reduction to CO",
         "co2_to_hcooh": "CO₂ reduction to HCOOH(aq)",
         "co_to_ch4": "CO reduction to CH₄",
-        "co_to_ch3oh": "CO reduction to CH₃OH",
+        "co_to_ch3oh": "CO reduction to CH₃OH(aq)",
         "co2_to_ch4": "CO₂ reduction to CH₄",
-        "co2_to_ch3oh": "CO₂ reduction to CH₃OH",
+        "co2_to_ch3oh": "CO₂ reduction to CH₃OH(aq)",
         "co_to_c2h4": "CO reduction to C₂H₄",
     },
     "NOXRR": {

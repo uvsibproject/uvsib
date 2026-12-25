@@ -370,9 +370,9 @@
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_co</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">−0.11</td><td>CO₂ → CO(g), via *COOH and *CO desorption</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_hcooh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">−0.12</td><td>CO₂ → HCOOH(aq), via *OCHO</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.26</td><td>CO(g) → *CO → CH₄, via *CHO → *CHOH → *CH → *CH₂ → *CH₃</td></tr>
-          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch3oh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">4</td><td class="num">0.09</td><td>CO(g) → *CO → CH₃OH, via *CHO → *CHOH → *CH₂OH</td></tr>
+          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_ch3oh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">4</td><td class="num">0.10</td><td>CO(g) → *CO → CH₃OH(aq), via *CHO → *CHOH → *CH₂OH</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_ch4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.17</td><td>CO₂ → CH₄, full chain: co2_to_co spliced onto co_to_ch4</td></tr>
-          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_ch3oh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.03</td><td>CO₂ → CH₃OH, full chain: co2_to_co spliced onto co_to_ch3oh</td></tr>
+          <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co2_to_ch3oh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.03</td><td>CO₂ → CH₃OH(aq) + H₂O(l), full chain: co2_to_co spliced onto co_to_ch3oh</td></tr>
           <tr><td><a class="rx-link" href="#co2rr">CO2RR</a></td><td class="eq">co_to_c2h4</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.17</td><td>2 CO(g) → 2 *CO → C₂H₄, C–C coupling via *OCCO → *CCHO <span class="note-flag">qualitative</span></td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no_dissociative</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">1.68</td><td>NO → ½ N₂ + H₂O (per N), N–O scission, *O → *OH → H₂O, N + N association</td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no_to_nh3_noh</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">5</td><td class="num">0.70</td><td>NO → NH₃, early N–O cleavage via *NOH</td></tr>
@@ -642,7 +642,7 @@
       <div class="pathway-head">
         <span class="pathway-name">co_to_ch3oh</span>
         <span class="meta-chip"><b>4 e⁻</b></span>
-        <span class="meta-chip">U<sub>eq</sub> <b>0.09 V</b></span>
+        <span class="meta-chip">U<sub>eq</sub> <b>0.10 V</b></span>
         <span class="meta-chip">starts from <b>CO(g)</b></span>
       </div>
       <div class="table-scroll"><table class="steps">
@@ -652,9 +652,10 @@
           <tr><td class="step-num">2</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">Adsorbed CO is hydrogenated at carbon to formyl.</td></tr>
           <tr><td class="step-num">3</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is further hydrogenated to hydroxymethylidyne.</td></tr>
           <tr><td class="step-num">4</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH₂OH</td><td class="desc">Hydroxymethylidyne is hydrogenated at carbon, retaining the hydroxyl.</td></tr>
-          <tr><td class="step-num">5</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(g) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site.</td></tr>
+          <tr><td class="step-num">5</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(g) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site (energy of the computed gas-phase molecule).</td></tr>
         </tbody>
       </table></div>
+      <p class="pathway-footnote">U<sub>eq</sub> = +0.10 V vs RHE is the CO(g)/CH₃OH(aq) couple: CO(g) + 4H⁺ + 4e⁻ → CH₃OH(aq). The steps are closed on this experimental total, −4 × 0.10 = −0.40 eV, in step 1; no separate entropy or solvation term is added. Step 5 is computed with the energy of the isolated CH₃OH(g) molecule, so it differs from step 6 of <em>co2_to_ch3oh</em>, which is closed on CH₃OH(aq).</p>
     </div>
 
     <div class="pathway">
@@ -689,14 +690,15 @@
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">CO₂ + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated, forming carboxyl. <span style="color:var(--text-3-solid)">(= co2_to_co, step 1)</span></td></tr>
-          <tr><td class="step-num">2</td><td class="eq">*COOH + H⁺ + e⁻ → *CO + H₂O</td><td class="desc">Carboxyl loses water, leaving adsorbed CO.</td></tr>
+          <tr><td class="step-num">1</td><td class="eq">CO₂(g) + * + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated, forming carboxyl. <span style="color:var(--text-3-solid)">(= co2_to_co, step 1)</span></td></tr>
+          <tr><td class="step-num">2</td><td class="eq">*COOH + H⁺ + e⁻ → *CO + H₂O(l)</td><td class="desc">Carboxyl loses water, leaving adsorbed CO.</td></tr>
           <tr><td class="step-num">3</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">CO is hydrogenated at carbon to formyl. <span style="color:var(--text-3-solid)">(= co_to_ch3oh, step 1)</span></td></tr>
           <tr><td class="step-num">4</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is hydrogenated to hydroxymethylidyne.</td></tr>
           <tr><td class="step-num">5</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH₂OH</td><td class="desc">Hydroxymethylidyne is hydrogenated at carbon, retaining the hydroxyl.</td></tr>
-          <tr><td class="step-num">6</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(g) + *</td><td class="desc">Final hydrogenation releases methanol.</td></tr>
+          <tr><td class="step-num">6</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(aq) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site (step closed on the aqueous reference).</td></tr>
         </tbody>
       </table></div>
+      <p class="pathway-footnote">U<sub>eq</sub> = +0.03 V vs RHE is the CO₂(g)/CH₃OH(aq) couple: CO₂(g) + 6H⁺ + 6e⁻ → CH₃OH(aq) + H₂O(l). The steps are closed on this experimental total, −6 × 0.03 = −0.18 eV, in step 6; the computed energy of the isolated CH₃OH molecule therefore cancels out, and no separate entropy or solvation term is added.</p>
     </div>
 
     <div class="pathway">

@@ -56,13 +56,17 @@ Pathways implemented
 - ``'co2_to_co'``    : CO₂ → \*COOH → \*CO → CO(g), CO desorption explicit  (Au, Ag, Zn)
 - ``'co2_to_hcooh'`` : CO₂ → \*OCHO → HCOOH(aq)                       (formate; Pd, In, Sn)
 - ``'co_to_ch4'``    : CO(g) → \*CO → \*CHO → \*CHOH → \*CH → \*CH₂ → \*CH₃ → CH₄(g)  (Cu)
-- ``'co_to_ch3oh'``  : CO(g) → \*CO → \*CHO → \*CHOH → \*CH₂OH → CH₃OH(g)              (Cu, Mo)
+- ``'co_to_ch3oh'``  : CO(g) → \*CO → \*CHO → \*CHOH → \*CH₂OH → CH₃OH(aq)             (Cu, Mo)
 - ``'co2_to_ch4'``   : full CO₂ → CH₄ chain on Cu
-- ``'co2_to_ch3oh'`` : full CO₂ → CH₃OH chain on Cu/Mo
+- ``'co2_to_ch3oh'`` : full CO₂ → CH₃OH(aq) chain on Cu/Mo
 - ``'co_to_c2h4'``   : 2 CO(g) → 2 \*CO → \*OCCO → \*CCHO → C₂H₄(g)              (Cu, C–C coupling)
 
 `co2_to_hcooh`: CO₂(g) + \* + H⁺ + e⁻ → \*OCHO, then \*OCHO + H⁺ + e⁻ → HCOOH(aq) + \*.
 U_eq = −0.12 V vs RHE is the CO₂(g)/HCOOH(aq) couple: CO₂(g) + 2H⁺ + 2e⁻ → HCOOH(aq). The steps are closed on this experimental total, +2 × 0.12 = +0.24 eV, in step 2; the computed gas-phase HCOOH energy therefore cancels out, and no separate entropy or solvation term is added. Acid–base speciation, HCOOH(aq) ⇌ H⁺ + HCOO⁻(aq) with pKₐ ≈ 3.75 at 298.15 K, is not modelled: at neutral and alkaline pH the predominant dissolved product is formate, not HCOOH(aq).
+
+`co_to_ch3oh`: U_eq = +0.10 V vs RHE is the CO(g)/CH₃OH(aq) couple: CO(g) + 4H⁺ + 4e⁻ → CH₃OH(aq). The steps are closed on this experimental total, −4 × 0.10 = −0.40 eV, in step 1; no separate entropy or solvation term is added. Step 5 is computed with the energy of the isolated CH₃OH(g) molecule, so it differs from step 6 of co2_to_ch3oh, which is closed on CH₃OH(aq).
+
+`co2_to_ch3oh`: U_eq = +0.03 V vs RHE is the CO₂(g)/CH₃OH(aq) couple: CO₂(g) + 6H⁺ + 6e⁻ → CH₃OH(aq) + H₂O(l). The steps are closed on this experimental total, −6 × 0.03 = −0.18 eV, in step 6; the computed energy of the isolated CH₃OH molecule therefore cancels out, and no separate entropy or solvation term is added.
 
 CO(g) is a gas species of its own (`molecular_references/co.vasp`): the
 product of `co2_to_co` and the reactant of the `co_to_*` routes. Those

@@ -625,9 +625,9 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
     - 'co2_to_co'    : CO2 → *COOH → *CO → CO(g)            (Au, Ag, Zn)
     - 'co2_to_hcooh' : CO2 → *OCHO → HCOOH(aq)              (formate, Pd, In)
     - 'co_to_ch4'    : *CO → *CHO → *CHOH → *CH2 → *CH3 → CH4(g)  (Cu)
-    - 'co_to_ch3oh'  : *CO → *CHO → *CHOH → *CH2OH → CH3OH(g)     (Cu)
+    - 'co_to_ch3oh'  : *CO → *CHO → *CHOH → *CH2OH → CH3OH(aq)    (Cu)
     - 'co2_to_ch4'   : CO2 → CH4 full pathway on Cu
-    - 'co2_to_ch3oh' : CO2 → CH3OH full pathway on Cu
+    - 'co2_to_ch3oh' : CO2 → CH3OH(aq) full pathway on Cu
     - 'co_to_c2h4'   : 2 *CO → *OCCO → *CCHO → C2H4(g)      (Cu C–C coupling)
 
     Each intermediate is a Pymatgen Molecule (X is binding atom at index 0)
@@ -984,7 +984,7 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
     _reg(ReactionPathway(
         name="co_to_ch3oh",
         description="Further reduction of *CO to methanol",
-        overall_reaction="*CO + 4(H+ + e-) → CH3OH",
+        overall_reaction="CO + 4(H+ + e-) → CH3OH(aq)",
         selectivity_metals=["Cu", "Mo"],
         steps=[
             ReactionStep(
@@ -1055,7 +1055,7 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
     _reg(ReactionPathway(
         name="co2_to_ch3oh",
         description="Full CO2 → CH3OH pathway on Cu/Mo",
-        overall_reaction="CO2 + 6(H+ + e-) → CH3OH + H2O",
+        overall_reaction="CO2 + 6(H+ + e-) → CH3OH(aq) + H2O(l)",
         selectivity_metals=["Cu", "Mo"],
         steps=[
             ReactionStep(

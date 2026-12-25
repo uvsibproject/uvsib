@@ -5,9 +5,9 @@ Supported pathways
 co2_to_co     : CO2 → *COOH → *CO → CO(g)  (2e-, needs '*CO' and the CO(g) reference 'CO')
 co2_to_hcooh  : CO2 → *OCHO → HCOOH(aq)  (2e-)
 co_to_ch4     : CO(g) → *CO → CH4  (6e-, needs '*CO' and 'CO')
-co_to_ch3oh   : CO(g) → *CO → CH3OH  (4e-, needs '*CO' and 'CO')
+co_to_ch3oh   : CO(g) → *CO → CH3OH(aq)  (4e-, needs '*CO' and 'CO')
 co2_to_ch4    : CO2 → CH4  (8e-, CO2 → *CO of co2_to_co, then the *CO → CH4 tail of co_to_ch4)
-co2_to_ch3oh  : CO2 → CH3OH  (6e-, CO2 → *CO of co2_to_co, then the *CO → CH3OH tail of co_to_ch3oh)
+co2_to_ch3oh  : CO2 → CH3OH(aq)  (6e-, CO2 → *CO of co2_to_co, then the *CO → CH3OH tail of co_to_ch3oh)
 co_to_c2h4    : 2 CO(g) → 2 *CO → C2H4  (8e-, C-C coupling via *OCCO, needs '*CO' and 'CO')
 
 HCOOH(aq) as the product
@@ -19,6 +19,15 @@ computed, but its energy cancels out; no explicit entropy or solvation term is
 added. Acid-base speciation is not modelled: HCOOH(aq) <=> H+ + HCOO-(aq),
 pKa about 3.75 at 298.15 K, so at neutral and alkaline pH the predominant
 dissolved product is formate, not HCOOH(aq).
+
+CH3OH(aq) as the product
+------------------------
+Both methanol pathways refer to CH3OH(aq). The potentials are Hess-consistent,
+6 * 0.03 = 2 * (-0.11) + 4 * 0.10, i.e. +0.22 - 0.40 = -0.18 eV; no explicit
+entropy or solvation term is added. co2_to_ch3oh is closed on the methanol
+release, so the computed CH3OH molecule cancels out. co_to_ch3oh is closed on
+the CO adsorption: its last step still holds the computed CH3OH molecule and is
+therefore not equal to the last step of co2_to_ch3oh.
 
 CO as a gas
 -----------
@@ -92,7 +101,7 @@ CO2RR_PATHWAYS = {
         ],
     },
     "co_to_ch3oh": {
-        "equilibrium_potential": 0.09,   # V vs RHE (CO/CH3OH)
+        "equilibrium_potential": 0.10,   # V vs RHE (CO(g)/CH3OH(aq))
         "n_electrons": 4,
         "pin_step": 0,                   # close the CO adsorption step (see module docstring)
         "steps": [
@@ -101,7 +110,7 @@ CO2RR_PATHWAYS = {
             {'*CHO':   +1, '*CO':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
             {'*CHOH':  +1, '*CHO':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
             {'*CH2OH': +1, '*CHOH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
-            {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH2OH + (H+ + e-) → CH3OH(g) + *
+            {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH2OH + (H+ + e-) → CH3OH(g) + * (computed molecule)
         ],
     },
     # Full CO2 -> CH4 chain: co2_to_co (CO2 -> *COOH -> *CO) spliced onto
@@ -127,18 +136,18 @@ CO2RR_PATHWAYS = {
     },
     # Full CO2 -> CH3OH chain: co2_to_co spliced onto co_to_ch3oh. Mirrors the
     # 'co2_to_ch3oh' ReactionPathway in codes/files/adsorbates.py.
-    # U_eq = standard equilibrium potential of CO2 -> CH3OH (6 e-) from dGf.
+    # U_eq = standard equilibrium potential of CO2(g) -> CH3OH(aq) (6 e-) from dGf.
     "co2_to_ch3oh": {
-        "equilibrium_potential": 0.03,   # V vs RHE (CO2/CH3OH, standard dGf)
+        "equilibrium_potential": 0.03,   # V vs RHE (CO2(g)/CH3OH(aq), standard dGf)
         "n_electrons": 6,
         "steps": [
             {},
-            {'*COOH':  +1, '*':   -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2 + (H+ + e-) → *COOH
-            {'*CO':    +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *COOH + (H+ + e-) → *CO + H2O
+            {'*COOH':  +1, '*':   -1, 'CO2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # CO2(g) + * + (H+ + e-) → *COOH
+            {'*CO':    +1, 'H2O': +1, '*COOH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *COOH + (H+ + e-) → *CO + H2O(l)
             {'*CHO':   +1, '*CO':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
             {'*CHOH':  +1, '*CHO':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
             {'*CH2OH': +1, '*CHOH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},
-            {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH2OH + (H+ + e-) → CH3OH(g) + *
+            {'*':      +1, 'CH3OH':  +1, '*CH2OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *CH2OH + (H+ + e-) → CH3OH(aq) + * (closed by the pin)
         ],
     },
     # C-C coupling route, decoupled from CO2 activation exactly like co_to_ch4 /
