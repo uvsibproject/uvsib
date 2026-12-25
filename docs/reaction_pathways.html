@@ -583,7 +583,7 @@
       <span class="rx-name">CO₂ Reduction Reaction</span>
       <span class="rx-file">co2rr.py</span>
     </div>
-    <p class="rx-intro">Seven pathways spanning 2–8 electrons. <em>co2_to_ch4</em> and <em>co2_to_ch3oh</em> are full chains built by splicing <em>co2_to_co</em> onto <em>co_to_ch4</em> / <em>co_to_ch3oh</em>. The three <em>co_to_*</em> pathways start from CO(g), which first adsorbs as *CO; there is no CO₂ → C₂H₄ pathway, CO₂ → *CO is <em>co2_to_co</em>.</p>
+    <p class="rx-intro">Seven pathways spanning 2–8 electrons. <em>co2_to_ch4</em> and <em>co2_to_ch3oh</em> are full chains built by splicing <em>co2_to_co</em> onto <em>co_to_ch4</em> / <em>co_to_ch3oh</em>. The three <em>co_to_*</em> pathways start from CO(g), which first adsorbs as *CO; there is no CO₂ → C₂H₄ pathway, CO₂ → *CO is <em>co2_to_co</em>. All step energies are ML energies plus zero-point energies, with no explicit −TΔS terms, so they are not complete finite-temperature free energies; only the pathway totals are fixed to experiment.</p>
 
     <div class="pathway">
       <div class="pathway-head">
@@ -594,7 +594,7 @@
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">CO₂ + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated by the first proton–electron transfer, forming carboxyl.</td></tr>
+          <tr><td class="step-num">1</td><td class="eq">CO₂(g) + * + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated by the first proton–electron transfer, forming carboxyl.</td></tr>
           <tr><td class="step-num">2</td><td class="eq">*COOH + H⁺ + e⁻ → *CO + H₂O</td><td class="desc">Carboxyl loses a water and leaves adsorbed CO on the surface.</td></tr>
           <tr><td class="step-num">3</td><td class="eq">*CO → CO(g) + *</td><td class="desc">CO desorbs (chemical step, closed by the pin). Strongly uphill on strong CO binders: CO poisoning.</td></tr>
         </tbody>
@@ -652,10 +652,10 @@
           <tr><td class="step-num">2</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">Adsorbed CO is hydrogenated at carbon to formyl.</td></tr>
           <tr><td class="step-num">3</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is further hydrogenated to hydroxymethylidyne.</td></tr>
           <tr><td class="step-num">4</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH₂OH</td><td class="desc">Hydroxymethylidyne is hydrogenated at carbon, retaining the hydroxyl.</td></tr>
-          <tr><td class="step-num">5</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(g) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site (energy of the computed gas-phase molecule).</td></tr>
+          <tr><td class="step-num">5</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(aq) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site (computed with the isolated molecule).</td></tr>
         </tbody>
       </table></div>
-      <p class="pathway-footnote">U<sub>eq</sub> = +0.10 V vs RHE is the CO(g)/CH₃OH(aq) couple: CO(g) + 4H⁺ + 4e⁻ → CH₃OH(aq). The steps are closed on this experimental total, −4 × 0.10 = −0.40 eV, in step 1; no separate entropy or solvation term is added. Step 5 is computed with the energy of the isolated CH₃OH(g) molecule, so it differs from step 6 of <em>co2_to_ch3oh</em>, which is closed on CH₃OH(aq).</p>
+      <p class="pathway-footnote">U<sub>eq</sub> = +0.10 V vs RHE is the CO(g)/CH₃OH(aq) couple: CO(g) + 4H⁺ + 4e⁻ → CH₃OH(aq). The steps are closed on this experimental total, −4 × 0.10 = −0.40 eV, in step 1; no separate entropy or solvation term is added. Step 5 is computed with the energy of the isolated CH₃OH molecule and is the same step, with the same ΔG, as step 6 of <em>co2_to_ch3oh</em>.</p>
     </div>
 
     <div class="pathway">
@@ -668,9 +668,9 @@
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">CO₂ + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated, forming carboxyl. <span style="color:var(--text-3-solid)">(= co2_to_co, step 1)</span></td></tr>
+          <tr><td class="step-num">1</td><td class="eq">CO₂(g) + * + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated, forming carboxyl. <span style="color:var(--text-3-solid)">(= co2_to_co, step 1)</span></td></tr>
           <tr><td class="step-num">2</td><td class="eq">*COOH + H⁺ + e⁻ → *CO + H₂O</td><td class="desc">Carboxyl loses water, leaving adsorbed CO.</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">CO is hydrogenated at carbon to formyl. <span style="color:var(--text-3-solid)">(= co_to_ch4, step 1)</span></td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">CO is hydrogenated at carbon to formyl. <span style="color:var(--text-3-solid)">(= co_to_ch4, step 2)</span></td></tr>
           <tr><td class="step-num">4</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is hydrogenated to hydroxymethylidyne.</td></tr>
           <tr><td class="step-num">5</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH + H₂O</td><td class="desc">Loss of hydroxyl as water leaves adsorbed methylidyne.</td></tr>
           <tr><td class="step-num">6</td><td class="eq">*CH + H⁺ + e⁻ → *CH₂</td><td class="desc">Methylidyne is hydrogenated to methylene.</td></tr>
@@ -690,15 +690,15 @@
       <div class="table-scroll"><table class="steps">
         <thead><tr><th>Step</th><th>Elementary reaction</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td class="step-num">1</td><td class="eq">CO₂(g) + * + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated, forming carboxyl. <span style="color:var(--text-3-solid)">(= co2_to_co, step 1)</span></td></tr>
+          <tr><td class="step-num">1</td><td class="eq">CO₂(g) + * + H⁺ + e⁻ → *COOH</td><td class="desc">CO₂ is activated, forming carboxyl (step closed by the pin).</td></tr>
           <tr><td class="step-num">2</td><td class="eq">*COOH + H⁺ + e⁻ → *CO + H₂O(l)</td><td class="desc">Carboxyl loses water, leaving adsorbed CO.</td></tr>
-          <tr><td class="step-num">3</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">CO is hydrogenated at carbon to formyl. <span style="color:var(--text-3-solid)">(= co_to_ch3oh, step 1)</span></td></tr>
+          <tr><td class="step-num">3</td><td class="eq">*CO + H⁺ + e⁻ → *CHO</td><td class="desc">CO is hydrogenated at carbon to formyl. <span style="color:var(--text-3-solid)">(= co_to_ch3oh, step 2)</span></td></tr>
           <tr><td class="step-num">4</td><td class="eq">*CHO + H⁺ + e⁻ → *CHOH</td><td class="desc">Formyl is hydrogenated to hydroxymethylidyne.</td></tr>
           <tr><td class="step-num">5</td><td class="eq">*CHOH + H⁺ + e⁻ → *CH₂OH</td><td class="desc">Hydroxymethylidyne is hydrogenated at carbon, retaining the hydroxyl.</td></tr>
-          <tr><td class="step-num">6</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(aq) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site (step closed on the aqueous reference).</td></tr>
+          <tr><td class="step-num">6</td><td class="eq">*CH₂OH + H⁺ + e⁻ → CH₃OH(aq) + *</td><td class="desc">Final hydrogenation releases methanol and frees the site (computed with the isolated molecule).</td></tr>
         </tbody>
       </table></div>
-      <p class="pathway-footnote">U<sub>eq</sub> = +0.03 V vs RHE is the CO₂(g)/CH₃OH(aq) couple: CO₂(g) + 6H⁺ + 6e⁻ → CH₃OH(aq) + H₂O(l). The steps are closed on this experimental total, −6 × 0.03 = −0.18 eV, in step 6; the computed energy of the isolated CH₃OH molecule therefore cancels out, and no separate entropy or solvation term is added.</p>
+      <p class="pathway-footnote">U<sub>eq</sub> = +0.03 V vs RHE is the CO₂(g)/CH₃OH(aq) couple: CO₂(g) + 6H⁺ + 6e⁻ → CH₃OH(aq) + H₂O(l). The steps are closed on this experimental total, −6 × 0.03 = −0.18 eV, in step 1; no separate entropy or solvation term is added. Steps 3 to 6 are identical to steps 2 to 5 of <em>co_to_ch3oh</em>. Step 1 therefore differs from step 1 of <em>co2_to_co</em>, which is closed on the CO desorption: do not compare η of these two pathways directly.</p>
     </div>
 
     <div class="pathway">

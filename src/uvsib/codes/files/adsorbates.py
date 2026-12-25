@@ -961,9 +961,9 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
             ),
             ReactionStep(
                 reactant="CHOH", product="CH",
-                step_type="chemical", electrons=0, protons=0,
+                step_type="electrochemical", electrons=-1, protons=1,
                 released=["H2O"],
-                notes="water elimination; CH occupies hollow site",
+                notes="OH leaves as water; CH occupies hollow site",
             ),
             ReactionStep(
                 reactant="CH", product="CH2",
@@ -1033,7 +1033,7 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
             ),
             ReactionStep(
                 reactant="CHOH", product="CH",
-                step_type="chemical", electrons=0, protons=0,
+                step_type="electrochemical", electrons=-1, protons=1,
                 released=["H2O"],
             ),
             ReactionStep(
