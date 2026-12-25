@@ -128,7 +128,8 @@ The platform supports **7 major electrochemical reactions** with multiple pathwa
 
 ### 3.5 Nitrogen Reduction Reaction (NRR)
 
-**Reaction:** N₂ + 6H⁺ + 6e⁻ → 2NH₃  
+**Reaction:** N₂ + 6H⁺ + 6e⁻ → 2 NH₃(aq)  
+**Equilibrium Potential:** U° = 0.092 V vs RHE; steps closed on −0.552 eV, split equally over the two NH₃ releases  
 **Electrochemical analog of Haber–Bosch process**
 
 **Pathways:**

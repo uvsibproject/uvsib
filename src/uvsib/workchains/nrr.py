@@ -30,19 +30,27 @@ _ZPE = load_zpe("nrr")
 # other, so the cycle closes: N2 + 6 (H+ + e-) -> 2 NH3. Single-site
 # bookkeeping: the second *N has the same step energies as the first (no N-N
 # interaction on the slab).
+#
+# Product reference: NH3(aq), N2(g) + 6 (H+ + e-) -> 2 NH3(aq), U_eq = 0.092 V
+# (NH3(g) would be 0.057 V). The steps are closed on the experimental total
+# -6 * 0.092 = -0.552 eV, the residual split equally over the two NH3 releases
+# (utils.che_overpotential, pin_species='NH3'), so both released NH3 carry the
+# same aqueous reference. The NH3 molecule is still computed, but its energy
+# cancels out. No explicit entropy or solvation term is added: the residual
+# takes up both, together with the model error of the N2 -> 2 NH3 energy.
 NRR_PATHWAYS = {
     "distal": {
-        "equilibrium_potential": 0.092,   # V vs RHE (N2/NH3 equilibrium at 1 M, 1 bar)
+        "equilibrium_potential": 0.092,   # V vs RHE (N2(g)/NH3(aq), standard dGf)
         "n_electrons": 6,
         "steps": [
             {},
             {'*N2':     +1, '*':       -1, 'N2': -1, 'e-': 0, 'H+': 0},      # N2 + * → *N2 (chemical adsorption)
             {'*NNH':    +1, '*N2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *N2 + (H+ + e-) → *NNH
             {'*NNH2':   +1, '*NNH':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *NNH + (H+ + e-) → *NNH2
-            {'*N':      +1, 'NH3': +1, '*NNH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NNH2 + (H+ + e-) → *N + NH3(g)
+            {'*N':      +1, 'NH3': +1, '*NNH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NNH2 + (H+ + e-) → *N + NH3(aq)
             {'*NH':     +1, '*N':      -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *N + (H+ + e-) → *NH
             {'*NH2':    +1, '*NH':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *NH + (H+ + e-) → *NH2
-            {'*':       +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(g) + *
+            {'*':       +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(aq) + *
         ],
     },
     "alternating": {
@@ -55,9 +63,9 @@ NRR_PATHWAYS = {
             {'*NHNH':   +1, '*NNH':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NNH + (H+ + e-) → *NHNH (H to near N)
             {'*NHNH2':  +1, '*NHNH':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NHNH + (H+ + e-) → *NHNH2
             {'*N2H4':   +1, '*NHNH2':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NHNH2 + (H+ + e-) → *N2H4 (hydrazine)
-            {'*NH2':    +1, 'NH3': +1, '*N2H4': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *N2H4 + (H+ + e-) → *NH2 + NH3(g)
+            {'*NH2':    +1, 'NH3': +1, '*N2H4': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *N2H4 + (H+ + e-) → *NH2 + NH3(aq)
             {'*NH3':    +1, '*NH2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NH2 + (H+ + e-) → *NH3
-            {'*':       +1, 'NH3': +1, '*NH3': -1, 'e-': 0, 'H+': 0},        # *NH3 → NH3(g) + * (chemical desorption)
+            {'*':       +1, 'NH3': +1, '*NH3': -1, 'e-': 0, 'H+': 0},        # *NH3 → NH3(aq) + * (chemical desorption)
         ],
     },
     "dissociative": {
@@ -68,10 +76,10 @@ NRR_PATHWAYS = {
             {'*N':   +2, '*':    -2, 'N2': -1, 'e-': 0, 'H+': 0},            # N2 + 2* → 2 *N (chemical scission)
             {'*NH':  +1, '*N':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # first *N + (H+ + e-) → *NH
             {'*NH2': +1, '*NH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # *NH + (H+ + e-) → *NH2
-            {'*':    +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(g) + *
+            {'*':    +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(aq) + *
             {'*NH':  +1, '*N':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # second *N + (H+ + e-) → *NH
             {'*NH2': +1, '*NH':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1},          # *NH + (H+ + e-) → *NH2
-            {'*':    +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(g) + *
+            {'*':    +1, 'NH3': +1, '*NH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NH2 + (H+ + e-) → NH3(aq) + *
         ],
     },
 }
@@ -121,5 +129,5 @@ def calculate_nrr_overpotential(adsorption_energies, pathway_name):
     return che_overpotential(
         pathway["steps"], adsorption_energies, _ZPE,
         pathway["equilibrium_potential"], reduction=True,
-        n_electrons=pathway["n_electrons"],   # checked against the steps, not pinned
+        n_electrons=pathway["n_electrons"], pin_total=True, pin_species="NH3",
     )

@@ -186,6 +186,13 @@ Dispatch key: `{"NRR": "<pathway_name>"}`. Electrochemical analog of
 Haber–Bosch. Strongly limited by HER competition and by weak \*N₂ binding on
 most metals.
 
+N₂ + 6H⁺ + 6e⁻ → 2 NH₃(aq), U_eq = 0.092 V vs RHE (the N₂(g)/NH₃(aq) couple).
+The steps are closed on the experimental total, −6 × 0.092 = −0.552 eV; the
+difference to the computed total is split equally over the two NH₃ releases
+(`pin_species="NH3"`), so both carry the same aqueous reference and the
+computed NH₃ energy cancels out. No separate entropy or solvation term is
+added; the difference takes up both, together with the model error.
+
 Pathways implemented
 --------------------
 - ``'distal'``       : \*N₂ → \*NNH → \*NNH₂ → \*N + NH₃ → \*NH → \*NH₂ → NH₃                 (Ru, Mo, Re, Mo–N₃)

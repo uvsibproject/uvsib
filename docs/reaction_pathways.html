@@ -381,9 +381,9 @@
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no2_to_no</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">1.05</td><td>NO₂ → NO + H₂O, N–O scission to *NO + *O, *O → *OH → H₂O</td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no3_to_nh3</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">8</td><td class="num">0.80</td><td>NO₃⁻ → NH₃, via *NO₃ → *NO₂ → *NO → *NOH → …→ *NH₃</td></tr>
           <tr><td><a class="rx-link" href="#noxrr">NOXRR</a></td><td class="eq">no3_to_n2</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">5</td><td class="num">1.25</td><td>NO₃⁻ → ½ N₂ (per N), via *NO₃ → *NO₂ → *NO → *NOH → *N, N–N coupling</td></tr>
-          <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">distal</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃, distal N hydrogenated &amp; released first</td></tr>
-          <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">alternating</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃, H atoms alternate between both N atoms</td></tr>
-          <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">dissociative</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃, N≡N scission before any hydrogenation</td></tr>
+          <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">distal</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃(aq), distal N hydrogenated &amp; released first</td></tr>
+          <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">alternating</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃(aq), H atoms alternate between both N atoms</td></tr>
+          <tr><td><a class="rx-link" href="#nrr">NRR</a></td><td class="eq">dissociative</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">6</td><td class="num">0.092</td><td>N₂ → 2 NH₃(aq), N≡N scission before any hydrogenation</td></tr>
         </tbody>
       </table>
     </div>
@@ -902,6 +902,7 @@
       <span class="rx-file">nrr.py</span>
     </div>
     <p class="rx-intro">Electrochemical analog of Haber–Bosch, strongly limited by HER competition and by weak *N₂ binding on most metals. All three pathways share the same equilibrium potential; they differ only in where hydrogenation is added relative to the two nitrogen atoms.</p>
+    <p class="pathway-footnote">U<sub>eq</sub> = 0.092 V vs RHE is the N₂(g)/NH₃(aq) couple: N₂ + 6H⁺ + 6e⁻ → 2 NH₃(aq). The steps of each pathway are closed on this experimental total, −6 × 0.092 = −0.552 eV, and the difference to the computed total is split equally over the two NH₃ releases, so both carry the same aqueous reference. No separate entropy or solvation term is added; the difference takes up both, together with the model error.</p>
 
     <div class="pathway">
       <div class="pathway-head">
@@ -915,10 +916,10 @@
           <tr><td class="step-num">1</td><td class="eq">N₂ + * → *N₂</td><td class="desc">Molecular chemical adsorption of N₂, no electron transfer.</td></tr>
           <tr><td class="step-num">2</td><td class="eq">*N₂ + H⁺ + e⁻ → *NNH</td><td class="desc">First hydrogenation on the distal (far) nitrogen.</td></tr>
           <tr><td class="step-num">3</td><td class="eq">*NNH + H⁺ + e⁻ → *NNH₂</td><td class="desc">Second hydrogenation, still on the distal nitrogen.</td></tr>
-          <tr><td class="step-num">4</td><td class="eq">*NNH₂ + H⁺ + e⁻ → *N + NH₃(g)</td><td class="desc">The distal nitrogen is fully hydrogenated and leaves as the first NH₃, leaving adsorbed N.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*NNH₂ + H⁺ + e⁻ → *N + NH₃(aq)</td><td class="desc">The distal nitrogen is fully hydrogenated and leaves as the first NH₃, leaving adsorbed N.</td></tr>
           <tr><td class="step-num">5</td><td class="eq">*N + H⁺ + e⁻ → *NH</td><td class="desc">The remaining adsorbed N is hydrogenated to imide.</td></tr>
           <tr><td class="step-num">6</td><td class="eq">*NH + H⁺ + e⁻ → *NH₂</td><td class="desc">Imide is hydrogenated to amide.</td></tr>
-          <tr><td class="step-num">7</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(g) + *</td><td class="desc">Amide is hydrogenated and desorbs as the second NH₃, freeing the site.</td></tr>
+          <tr><td class="step-num">7</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(aq) + *</td><td class="desc">Amide is hydrogenated and desorbs as the second NH₃, freeing the site.</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -937,9 +938,9 @@
           <tr><td class="step-num">3</td><td class="eq">*NNH + H⁺ + e⁻ → *NHNH</td><td class="desc">Second hydrogenation switches to the near (proximal) nitrogen.</td></tr>
           <tr><td class="step-num">4</td><td class="eq">*NHNH + H⁺ + e⁻ → *NHNH₂</td><td class="desc">Third hydrogenation returns to the distal nitrogen.</td></tr>
           <tr><td class="step-num">5</td><td class="eq">*NHNH₂ + H⁺ + e⁻ → *N₂H₄</td><td class="desc">Fourth hydrogenation forms adsorbed hydrazine, both nitrogens still bonded.</td></tr>
-          <tr><td class="step-num">6</td><td class="eq">*N₂H₄ + H⁺ + e⁻ → *NH₂ + NH₃(g)</td><td class="desc">The N–N bond breaks; one nitrogen leaves as the first NH₃.</td></tr>
+          <tr><td class="step-num">6</td><td class="eq">*N₂H₄ + H⁺ + e⁻ → *NH₂ + NH₃(aq)</td><td class="desc">The N–N bond breaks; one nitrogen leaves as the first NH₃.</td></tr>
           <tr><td class="step-num">7</td><td class="eq">*NH₂ + H⁺ + e⁻ → *NH₃</td><td class="desc">The remaining amide is hydrogenated to adsorbed ammonia.</td></tr>
-          <tr><td class="step-num">8</td><td class="eq">*NH₃ → NH₃(g) + *</td><td class="desc">Second ammonia desorbs chemically, freeing the site.</td></tr>
+          <tr><td class="step-num">8</td><td class="eq">*NH₃ → NH₃(aq) + *</td><td class="desc">Second ammonia desorbs chemically, freeing the site.</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -956,10 +957,10 @@
           <tr><td class="step-num">1</td><td class="eq">N₂ + 2* → 2 *N</td><td class="desc">N≡N is chemically split across two sites before any hydrogenation — needs very strong *N binding.</td></tr>
           <tr><td class="step-num">2</td><td class="eq">*N + H⁺ + e⁻ → *NH</td><td class="desc">The first adsorbed N is hydrogenated to imide.</td></tr>
           <tr><td class="step-num">3</td><td class="eq">*NH + H⁺ + e⁻ → *NH₂</td><td class="desc">The imide is hydrogenated to amide.</td></tr>
-          <tr><td class="step-num">4</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(g) + *</td><td class="desc">The amide is hydrogenated and desorbs as NH₃, freeing the site.</td></tr>
+          <tr><td class="step-num">4</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(aq) + *</td><td class="desc">The amide is hydrogenated and desorbs as NH₃, freeing the site.</td></tr>
           <tr><td class="step-num">5</td><td class="eq">*N + H⁺ + e⁻ → *NH</td><td class="desc">The second adsorbed N is hydrogenated (same single-site energies as step 2).</td></tr>
           <tr><td class="step-num">6</td><td class="eq">*NH + H⁺ + e⁻ → *NH₂</td><td class="desc">The second imide is hydrogenated to amide.</td></tr>
-          <tr><td class="step-num">7</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(g) + *</td><td class="desc">The second NH₃ desorbs: the cycle closes after 6 e⁻.</td></tr>
+          <tr><td class="step-num">7</td><td class="eq">*NH₂ + H⁺ + e⁻ → NH₃(aq) + *</td><td class="desc">The second NH₃ desorbs: the cycle closes after 6 e⁻.</td></tr>
         </tbody>
       </table></div>
     </div>

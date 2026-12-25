@@ -166,7 +166,7 @@ def gas_limit_pairs(steps, gas_limit):
 
 def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
                       reduction=True, n_electrons=None, pin_total=False,
-                      pin_step=-1, gas_limit=None):
+                      pin_step=-1, pin_species=None, gas_limit=None):
     """Free-energy diagram and thermodynamic overpotential for a CHE pathway.
 
     This is the shared core for every electrochemical reaction calculator
@@ -212,13 +212,27 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
         dG_pin  = G_total - sum(dG_other_steps)
 
     ``n_electrons`` must equal the sum of the steps' ``'e-'`` counts; this is
-    checked whenever ``n_electrons`` is given, also without the pin (ORR, NRR). ``pin_step`` chooses WHICH step is back-solved (index into the
+    checked whenever ``n_electrons`` is given, also without the pin (ORR). ``pin_step`` chooses WHICH step is back-solved (index into the
     real steps, the ``{}`` marker not counted; default -1 = the final release
     step). The closed step carries the whole reference residual of the
     pathway, so close the step that holds the species the calculation cannot
     describe -- the release step for O2 / CO / CH4-type products, but the
     nitrate-consuming FIRST step (``pin_step=0``) for NO3- reduction. Pinning
     does not remove reference error that sits in a non-closed step.
+
+    Pin on a released product (``pin_species``, with ``pin_total=True``)
+    -------------------------------------------------------------------
+    A product released in more than one step (NRR: two NH3) is closed on all
+    its releases alike, instead of on one step (``pin_step`` is then unused):
+
+        residual = G_total - sum(dG_i)
+        dG_i    += residual * coeff_i / sum(coeff)       (steps releasing it)
+
+    This is the same as replacing the computed free energy of that molecule by
+    the value the experimental total implies, so its computed energy cancels
+    out of every step. The residual also holds whatever else separates the
+    computed total from experiment (thermal and entropy terms, solvation,
+    model error, also of the other molecules).
 
     Gas limit (``gas_limit``, list of species)
     -------------------------------------------
@@ -283,9 +297,16 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
     if pin_total and n_electrons:
         sign = -1.0 if reduction else 1.0
         g_total = sign * n_electrons * equilibrium_potential
-        closed = range(len(dg_steps))[pin_step]   # normalises -1; IndexError if out of range
-        dg_steps[closed] = g_total - sum(
-            dg for i, dg in enumerate(dg_steps) if i != closed)
+        if pin_species is not None:
+            released = [step_species(r).get(pin_species, 0) for r in real]
+            if min(released) < 0 or sum(released) <= 0:
+                raise ValueError(f"pin_species {pin_species!r} must be released, and never consumed, by the pathway")
+            residual = g_total - sum(dg_steps)
+            dg_steps = [dg + residual * c / sum(released) for dg, c in zip(dg_steps, released)]
+        else:
+            closed = range(len(dg_steps))[pin_step]   # normalises -1; IndexError if out of range
+            dg_steps[closed] = g_total - sum(
+                dg for i, dg in enumerate(dg_steps) if i != closed)
 
     # gas limit: the lower of *X and the gas state (after the pin, so a closed
     # chemical step gives the gas level of the experimental total)
