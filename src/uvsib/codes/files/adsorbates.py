@@ -2559,6 +2559,34 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
     return pathway, adsorbates
 
 
+# Starting azimuths (degrees about the surface normal) per OER intermediate, used
+# with multi_azimuth. The site finder returns one representative of each group
+# of symmetry-equivalent sites, and which one can differ between runs; a tilted
+# adsorbate with a single fixed azimuth points at other neighbours on each of
+# them. 0 is the only start without multi_azimuth and stays first. *O has no
+# azimuth. On hexagonal or oblique surfaces 90-degree steps do not follow the
+# symmetry of the site.
+OER_AZIMUTHS = {"*O": (0,), "*OH": (0, 180), "*OOH": (0, 90, 180, 270)}
+
+
+def start_azimuths(reaction: str, name: str, multi_azimuth: bool) -> tuple:
+    """Starting azimuths of adsorbate ``name``; only OER has more than one."""
+    if multi_azimuth and reaction == "OER":
+        return OER_AZIMUTHS.get(name, (0,))
+    return (0,)
+
+
+def rotate_adsorbate(mol: Molecule, degrees: float) -> Molecule:
+    """Copy of ``mol`` rotated about its binding axis (z through the dummy X)."""
+    if not degrees:
+        return mol
+    c, s = np.cos(np.radians(degrees)), np.sin(np.radians(degrees))
+    rotation = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+    rotated = Molecule(mol.species, mol.cart_coords @ rotation.T)
+    rotated.properties = dict(mol.properties)
+    return rotated
+
+
 def get_multipliers(slab_pmg):
     a = slab_pmg.lattice.a
     b = slab_pmg.lattice.b
@@ -2567,7 +2595,8 @@ def get_multipliers(slab_pmg):
     return [(1, 1, 1), (2, 1, 1), (3, 1, 1), (2, 2, 1)]
 
 
-def generate_adsorbed_structures(reaction: str, pathway_name: str = "") -> dict:
+def generate_adsorbed_structures(reaction: str, pathway_name: str = "",
+                                 multi_azimuth: bool = False) -> dict:
     """Generate surface + adsorbate structures for specified reaction.
 
     Parameters
@@ -2576,6 +2605,10 @@ def generate_adsorbed_structures(reaction: str, pathway_name: str = "") -> dict:
         Reaction type: 'OER', 'CO2RR', 'NOXRR', 'CER', 'HER', 'ORR', or 'NRR'.
     pathway_name : str, optional
         Pathway name (required for everything except OER).
+    multi_azimuth : bool, optional
+        Start each adsorbate from several azimuths per site (OER only, see
+        OER_AZIMUTHS). A set then holds several structures per adsorbate, told
+        apart by ``info['azimuth']``.
 
     Returns
     -------
@@ -2666,23 +2699,31 @@ def generate_adsorbed_structures(reaction: str, pathway_name: str = "") -> dict:
                     "n_expected": len(adsorbates),
                 }
 
+                placed = set()
                 for ads in adsorbates:
-                    ads_slab = asf.add_adsorbate(ads, ads_coord, repeat=repeat, translate=False, reorient=True)
-                    ads_slab.remove_species("X")
+                    name = ads.properties['adsorbate']
+                    for azimuth in start_azimuths(reaction, name, multi_azimuth):
+                        ads_slab = asf.add_adsorbate(rotate_adsorbate(ads, azimuth), ads_coord,
+                                                     repeat=repeat, translate=False, reorient=True)
+                        ads_slab.remove_species("X")
 
-                    ase_struct = pmg_to_ase(ads_slab)
-                    ase_struct.info['adsorbate'] = ads.properties['adsorbate']
+                        ase_struct = pmg_to_ase(ads_slab)
+                        ase_struct.info['adsorbate'] = name
+                        if multi_azimuth:
+                            ase_struct.info['azimuth'] = azimuth
 
-                    if not has_reasonable_distances(ase_struct):
+                        if not has_reasonable_distances(ase_struct):
+                            continue
+                        placed.add(name)
+                        adsorb_set["structures"].append(ase_struct)
+                    if name not in placed:
                         # skip only this adsorbate; the others on this site stay
                         n_placement_failed_ads += 1
-                        continue
-                    adsorb_set["structures"].append(ase_struct)
 
                 # Gas-phase references are computed once in run_relaxation and
                 # attached per-set there, so per-site duplication is not needed.
                 n_sites += 1
-                if len(adsorb_set["structures"]) < len(adsorbates):
+                if len(placed) < len(adsorbates):
                     n_placement_failed += 1
                 if adsorb_set["structures"]:
                     adsorption_sets[idx]["adsorb_set"].append(adsorb_set)
@@ -2715,6 +2756,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                    graph_tol: float = _ADSORBATE_BOND_TOL,
                    slab_max_disp: float = 1.5,
                    energy_mad_factor: float = 5.0,
+                   multi_azimuth: bool = False,
                    **relaxation_kwargs) -> dict:
     """Run geometry relaxation on adsorbate structures.
 
@@ -2748,6 +2790,12 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
     bind_tol, graph_tol, slab_max_disp, energy_mad_factor : float, optional
         Tolerances for the binding (layer 1), identity (layer 2), slab-integrity
         (layer 3) and energy-outlier (layer 4) checks respectively.
+    multi_azimuth : bool, optional
+        Several starting azimuths per adsorbate and site (OER only). The most
+        stable valid structure of each adsorbate stands for the site; the other
+        valid ones go to "partial" as an entry marked ``"alternative"``, so the
+        most-stable-site ladder can still take one of them if the lowest is
+        bonded to a lattice O. Default False (one start each, as before).
 
     Notes
     -----
@@ -2773,7 +2821,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
     n_rejected = 0
     model_key = f'{ml_model.lower()}_energy'
 
-    result = generate_adsorbed_structures(reaction, pathway)
+    result = generate_adsorbed_structures(reaction, pathway, multi_azimuth=multi_azimuth)
     adsorption_sets = result["sets"]
     gas_refs = result["gas_refs"]
     expected_graphs = result.get("expected_graphs", {})
@@ -2839,9 +2887,10 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
             site_type = adsorb_set["site_type"]
             ads_coords = adsorb_set["ads_coord"]
             n_expected = adsorb_set.get("n_expected", len(adsorb_set["structures"]))
-            relaxed_structures = []
+            valid = {}       # adsorbate -> [(energy, Atoms)], one per valid start
             desorbed = []    # gas-limit adsorbates that left the surface
             for adsorbed in adsorb_set["structures"]:
+                name = adsorbed.info.get('adsorbate')
                 adsorbed.calc = calc
                 relax = BFGSLineSearch(adsorbed, maxstep=0.1, logfile='opt.log')
                 try:
@@ -2865,7 +2914,6 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                 # is dropped (so its set is incomplete) and the reason logged to
                 # rejected.json.
                 if validate_adsorbates:
-                    name = adsorbed.info.get('adsorbate')
                     exp_graph = expected_graphs.get(name)
                     if exp_graph is not None:
                         verdict = validate_relaxed_adsorbate(
@@ -2884,6 +2932,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                                 "site_type": site_type,
                                 "ads_coord": ads_coords.tolist(),
                                 "repeat": list(adsorb_set["repeat"]),
+                                **({"azimuth": adsorbed.info["azimuth"]} if multi_azimuth else {}),
                                 "reason": verdict.reason + ("; counted at the gas level" if left else ""),
                                 **({"gas_limit": True} if left else {})})
                             if left:
@@ -2894,8 +2943,18 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                             n_rejected += 1
                             continue
 
-                relaxed_structures.append(jsonio.encode(adsorbed))
+                valid.setdefault(name, []).append((ads_energy, adsorbed))
                 total_number += 1
+
+            # One structure per adsorbate stands for the site: the most stable
+            # of its starting azimuths. A gas-limit adsorbate counts as desorbed
+            # only if no start stayed on the surface.
+            for found in valid.values():
+                found.sort(key=lambda item: item[0])
+            relaxed_structures = [jsonio.encode(found[0][1]) for found in valid.values()]
+            alternatives = [jsonio.encode(atoms) for found in valid.values()
+                            for _, atoms in found[1:]]
+            desorbed = [name for name in dict.fromkeys(desorbed) if name not in valid]
 
             # Complete sets (every pathway adsorbate placed, relaxed and valid)
             # keep their old format; the valid adsorbates of incomplete sets
@@ -2920,6 +2979,13 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
                     "repeat": adsorb_set["repeat"],
                     "structures": relaxed_structures,
                     **marker})
+            if alternatives:
+                partial_sets.append({
+                    "site_type": site_type,
+                    "ads_coord": ads_coords.tolist(),
+                    "repeat": adsorb_set["repeat"],
+                    "structures": alternatives,
+                    "alternative": True})
 
     # Layer 4 (opt-in): ensemble energy-outlier rejection across sites.
     n_outliers = 0
@@ -2931,6 +2997,7 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
 
     # Write output files
     summary = dict(result.get("placement", {}))
+    incomplete = [s for s in partial_sets if not s.get("alternative")]
     summary.update({
         "n_sets": sum(len(sd["adsorb_set"]) for sd in adsorption_sets.values()),
         "n_relax_error": n_relax_error,
@@ -2939,12 +3006,17 @@ def run_relaxation(ml_model: str, calc, fmax: float, max_steps: int,
         "n_gas_limit": n_gas_limit,
         "n_outliers": n_outliers,
         "n_relaxed": len(relaxed_sets),
-        "n_partial": len(partial_sets),
-        "n_partial_structures": sum(len(s["structures"]) for s in partial_sets),
+        "n_partial": len(incomplete),
+        "n_partial_structures": sum(len(s["structures"]) for s in incomplete),
         "validate": bool(validate_adsorbates),
     })
+    if multi_azimuth:
+        summary["multi_azimuth"] = True
+        summary["n_alternative_structures"] = sum(
+            len(s["structures"]) for s in partial_sets if s.get("alternative"))
     # "structures": complete sets, unchanged format (each with gas refs + clean
-    # slab). "partial": valid adsorbates of incomplete sets. "clean_slabs" (one
+    # slab). "partial": valid adsorbates of incomplete sets and, with
+    # multi_azimuth, the less stable azimuths of any set. "clean_slabs" (one
     # per converged repeat) and "gas_refs" give the references of "partial"
     # sets, which carry none of their own.
     output = {'structures': relaxed_sets, 'partial': partial_sets,
@@ -2992,6 +3064,8 @@ if __name__ == "__main__":
                         help="layer 3: max slab-atom displacement (A)")
     parser.add_argument("--energy_mad_factor", type=float, default=5.0,
                         help="layer 4: outlier cut in robust standard deviations")
+    parser.add_argument("--multi-azimuth", action="store_true",
+                        help="start OH and OOH from several azimuths per site (OER only)")
     args = parser.parse_args()
 
     from _calculators import make_calculator
@@ -3005,4 +3079,5 @@ if __name__ == "__main__":
                    check_energy_outliers=args.check_energy_outliers,
                    bind_tol=args.bind_tol, graph_tol=args.graph_tol,
                    slab_max_disp=args.slab_max_disp,
-                   energy_mad_factor=args.energy_mad_factor)
+                   energy_mad_factor=args.energy_mad_factor,
+                   multi_azimuth=args.multi_azimuth)

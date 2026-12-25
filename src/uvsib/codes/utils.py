@@ -53,6 +53,9 @@ def get_cmdline(job_info):
             cmdline.append("--check-slab-integrity")
         if job_info.get('check_energy_outliers', False):
             cmdline.append("--check-energy-outliers")
+        # several starting azimuths per site (OER), input.yaml adsorbates.multi_azimuth
+        if job_info.get('multi_azimuth', False):
+            cmdline.append("--multi-azimuth")
         for key in ('bind_tol', 'graph_tol', 'slab_max_disp', 'energy_mad_factor'):
             if job_info.get(key) is not None:
                 cmdline.append(f"--{key}={job_info[key]}")

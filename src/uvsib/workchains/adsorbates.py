@@ -424,6 +424,8 @@ class AdsorbatesWorkChain(WorkChain):
             "graph_tol": cfg.get("graph_tol"),
             "slab_max_disp": cfg.get("slab_max_disp"),
             "energy_mad_factor": cfg.get("energy_mad_factor"),
+            # several starting azimuths of OH and OOH per site (OER only)
+            "multi_azimuth": bool(cfg.get("multi_azimuth", False)),
         })
 
         builder.job_info = Dict(job_info)
