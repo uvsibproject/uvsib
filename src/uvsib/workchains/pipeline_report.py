@@ -1009,7 +1009,7 @@ def plot_bulk_comparison(summaries, ax_ehull=None, ax_eta=None):
 # documentation page; unknown pairs fall back to "REACTION / path".
 _PATHWAY_TITLES = {
     "HER": {
-        "volmer": "Hydrogen evolution (Volmer)",
+        "volmer": "Hydrogen evolution (Volmer–Heyrovsky)",
         "volmer_tafel": "Hydrogen evolution (Volmer–Tafel)",
         "volmer_heyrovsky": "Hydrogen evolution (Volmer–Heyrovsky)",
     },
@@ -1024,7 +1024,7 @@ _PATHWAY_TITLES = {
         "2e_to_h2o2": "O₂ reduction to H₂O₂ (2e⁻)",
     },
     "CER": {
-        "volmer": "Chlorine evolution (Volmer)",
+        "volmer": "Chlorine evolution (Volmer–Heyrovsky)",
         "volmer_tafel": "Chlorine evolution (Volmer–Tafel)",
         "volmer_heyrovsky": "Chlorine evolution (Volmer–Heyrovsky)",
         "krishtalik": "Chlorine evolution (Krishtalik)",

@@ -1736,13 +1736,15 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
 
     Pathways implemented
     --------------------
-    - 'volmer'            : * + Cl⁻ → *Cl, then *Cl → ½ Cl₂(g) + *  (frontend name; covers the next two)
-    - 'volmer_tafel'      : * + Cl⁻ → *Cl, then 2*Cl → Cl₂(g)      (metallic Pt, Ru)
-    - 'volmer_heyrovsky'  : * + Cl⁻ → *Cl, then *Cl + Cl⁻ → Cl₂(g) (RuO₂, IrO₂)
-    - 'krishtalik'        : *O + Cl⁻ → *OCl, then *OCl + Cl⁻ → Cl₂(g) + *O
+    - 'volmer'            : * + Cl⁻ → *Cl + e⁻, then *Cl + Cl⁻ → Cl₂(g) + * + e⁻
+                            (frontend name; RuO₂, IrO₂)
+    - 'volmer_heyrovsky'  : the same mechanism under its older name
+    - 'volmer_tafel'      : * + Cl⁻ → *Cl + e⁻, then 2*Cl → Cl₂(g) + 2*  (metallic Pt, Ru);
+                            eta is the |ΔG_Cl*| descriptor, see workchains/cer.py
+    - 'krishtalik'        : *O + Cl⁻ → *OCl + e⁻, then *OCl + Cl⁻ → Cl₂(g) + *O + e⁻
                             (O-covered oxide route on RuO₂(110), Co₃O₄, …)
 
-    All elementary steps consume Cl⁻ rather than H⁺; the CHE-equivalent reference
+    The electrochemical steps consume Cl⁻ rather than H⁺; the CHE-equivalent reference
     is the Cl⁻/Cl₂ couple. Each pathway is two electrons total to balance
     2 Cl⁻ → Cl₂ + 2 e⁻ (Tafel is the chemical recombination step and carries no
     electron).
@@ -1820,12 +1822,12 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
         _PATHWAYS[pw.name] = pw
         return pw
 
-    # 0 ── Volmer: single pathway submitted by the web frontend, per *Cl
+    # 0 ── Volmer + Heyrovsky under the name the web frontend submits
     _reg(ReactionPathway(
         name="volmer",
-        description="CER via Volmer adsorption and desorption (Tafel or Heyrovsky)",
+        description="CER via Volmer adsorption and Heyrovsky electrochemical desorption",
         overall_reaction="2 Cl- → Cl2 + 2 e-",
-        selectivity_metals=["Pt", "Ru", "Pd"],
+        selectivity_metals=["RuO2", "IrO2", "Ru", "Ir"],
         steps=[
             ReactionStep(
                 reactant="Cl", product="Cl",
@@ -1834,10 +1836,9 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
             ),
             ReactionStep(
                 reactant="Cl", product="Cl",  # bare-surface marker
-                step_type="chemical", electrons=0, protons=0,
+                step_type="electrochemical", electrons=-1, protons=0,
                 released=["Cl2"],
-                notes="Desorption per *Cl: *Cl → 1/2 Cl2(g) + *; stands for both "
-                      "Tafel and Heyrovsky, which are identical in CHE",
+                notes="Heyrovsky: *Cl + Cl- → Cl2(g) + * + e-",
             ),
         ],
     ))
@@ -1942,9 +1943,10 @@ def generate_her_adsorbates(pathway_name: str) -> tuple:
 
     Pathways implemented
     --------------------
-    - 'volmer'           : * + H⁺ + e⁻ → *H, then *H → ½ H₂(g) + *  (frontend name; covers the next two)
-    - 'volmer_tafel'     : * + H⁺ + e⁻ → *H, then 2*H → H₂(g) + 2*  (Pt, MoS₂)
-    - 'volmer_heyrovsky' : * + H⁺ + e⁻ → *H, then *H + H⁺ + e⁻ → H₂(g) + *
+    - 'volmer'           : * + H⁺ + e⁻ → *H, then *H + H⁺ + e⁻ → H₂(g) + *  (frontend name)
+    - 'volmer_heyrovsky' : the same mechanism under its older name
+    - 'volmer_tafel'     : * + H⁺ + e⁻ → *H, then 2*H → H₂(g) + 2*  (Pt, Pd, Ir);
+                           eta is the |ΔG_H*| descriptor, see workchains/her.py
 
     Returns
     -------
@@ -1986,9 +1988,9 @@ def generate_her_adsorbates(pathway_name: str) -> tuple:
 
     _reg(ReactionPathway(
         name="volmer",
-        description="HER via Volmer adsorption and desorption (Tafel or Heyrovsky)",
+        description="HER via Volmer adsorption and Heyrovsky electrochemical desorption",
         overall_reaction="2 H+ + 2 e- → H2",
-        selectivity_metals=["Pt", "Pd", "Ir"],
+        selectivity_metals=["MoS2", "Ni-Mo", "Au", "Ag"],
         steps=[
             ReactionStep(
                 reactant="H", product="H",
@@ -1997,10 +1999,9 @@ def generate_her_adsorbates(pathway_name: str) -> tuple:
             ),
             ReactionStep(
                 reactant="H", product="H",  # bare-surface marker
-                step_type="chemical", electrons=0, protons=0,
+                step_type="electrochemical", electrons=-1, protons=1,
                 released=["H2"],
-                notes="Desorption per *H: *H → 1/2 H2(g) + *; stands for both "
-                      "Tafel and Heyrovsky, which are identical in CHE",
+                notes="Heyrovsky: *H + H+ + e- → H2(g) + *",
             ),
         ],
     ))

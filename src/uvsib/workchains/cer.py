@@ -7,15 +7,23 @@ Uses the CHE-equivalent framework with the Cl-/Cl2 couple as reference
 
 Supported pathways
 ------------------
-volmer           : * + Cl- → *Cl,   then *Cl → 1/2 Cl2(g) + *  (per *Cl)
-volmer_tafel     : * + Cl- → *Cl,   then 2 *Cl → Cl2(g) + 2 *
-volmer_heyrovsky : * + Cl- → *Cl,   then *Cl + Cl- → Cl2(g) + *
-krishtalik       : *O + Cl- → *OCl, then *OCl + Cl- → Cl2(g) + *O
+volmer           : * + Cl- → *Cl + e-,   then *Cl + Cl- → Cl2(g) + * + e-
+volmer_heyrovsky : the same mechanism under its older name
+volmer_tafel     : * + Cl- → *Cl + e-,   then 2 *Cl → Cl2(g) + 2 *
+krishtalik       : *O + Cl- → *OCl + e-, then *OCl + Cl- → Cl2(g) + *O + e-
                    (O-covered oxide route on RuO2(110), IrO2(110), Co3O4)
 
-'volmer' is the name the web frontend submits. It covers both volmer_tafel and
-volmer_heyrovsky, which are identical in CHE; the two older names are kept so
-that existing results and submissions stay valid.
+'volmer' is the name the web frontend submits: the Volmer-Heyrovsky mechanism,
+2 Cl- → Cl2 + 2 e-. Its limiting potential gives eta = |ΔG_Cl*|.
+
+Tafel is a different elementary reaction from Heyrovsky: it is chemical (no
+electron, so it does not shift with the potential), needs two *Cl and has
+ΔG = -2 ΔG_Cl* (without *Cl-*Cl interaction, which is not computed), against
+-ΔG_Cl* - e U for Heyrovsky (U vs the Cl-/Cl2 couple). The two agree only per
+*Cl and at U = 0 V. 'volmer_tafel' is kept so that existing results and
+submissions stay valid. It is evaluated with the Volmer-Heyrovsky steps, so its
+eta = |ΔG_Cl*| is the activity descriptor, NOT a limiting potential of the
+Tafel route.
 
 CER electrochemical steps consume Cl- (not H+); the Cl2 gas-phase reference
 must be present in adsorption_energies (computed per-molecule from
@@ -33,9 +41,9 @@ _ZPE = load_zpe("cer")
 # molecule carries +1/2 (net of the consumed Cl-). Steps are summed
 # individually, never differenced (utils.che_overpotential).
 # Electron / proton counts: every step is one electron and no proton
-# ('e-': 1, 'H+': 0); the per-*Cl desorption of volmer / volmer_tafel is
-# counted as one electron (Heyrovsky convention), as in her.py, so eta stays
-# |dG_Cl*|.
+# ('e-': 1, 'H+': 0). 'volmer_tafel' uses the Volmer-Heyrovsky steps (see the
+# module docstring); a strict chemical Tafel step would make eta negative for
+# strong binders, as explained in her.py.
 #
 # Overpotential is taken vs the Cl-/Cl2 reference itself, where the equilibrium
 # offset is 0 (the 1.36 V below is only the Cl-/Cl2 potential vs SHE, used for
@@ -50,7 +58,7 @@ CER_PATHWAYS = {
         "steps": [
             {},
             {'*Cl': +1, '*':   -1, 'Cl2': -1/2, 'e-': 1, 'H+': 0},          # Volmer: * + Cl- → *Cl (+ e-)
-            {'*':   +1, '*Cl': -1, 'Cl2': +1/2, 'e-': 1, 'H+': 0},          # Desorption (per *Cl, Tafel or Heyrovsky): *Cl → 1/2 Cl2(g) + *
+            {'*':   +1, '*Cl': -1, 'Cl2': +1/2, 'e-': 1, 'H+': 0},          # Heyrovsky: *Cl + Cl- → Cl2(g) + * (+ e-)
         ],
     },
     "volmer_tafel": {
@@ -59,7 +67,7 @@ CER_PATHWAYS = {
         "steps": [
             {},
             {'*Cl': +1, '*':   -1, 'Cl2': -1/2, 'e-': 1, 'H+': 0},          # Volmer: * + Cl- → *Cl (+ e-)
-            {'*':   +1, '*Cl': -1, 'Cl2': +1/2, 'e-': 1, 'H+': 0},          # Tafel (per *Cl): *Cl → 1/2 Cl2(g) + *
+            {'*':   +1, '*Cl': -1, 'Cl2': +1/2, 'e-': 1, 'H+': 0},          # evaluated as Heyrovsky: |dG_Cl*| descriptor, not a Tafel step
         ],
     },
     "volmer_heyrovsky": {
@@ -98,7 +106,8 @@ def calculate_cer_overpotential(adsorption_energies, pathway_name):
     Returns
     -------
     overpotential : float
-        Thermodynamic overpotential in V (positive = more difficult).
+        Thermodynamic overpotential in V (positive = more difficult); for
+        'volmer_tafel' the activity descriptor |ΔG_Cl*|.
     dg_steps : list[float]
         ΔG per elementary step at U = 0 V vs the Cl-/Cl2 reference (eV).
     dg_cumulative : list[float]
@@ -128,4 +137,5 @@ def calculate_cer_overpotential(adsorption_energies, pathway_name):
     return che_overpotential(
         pathway["steps"], adsorption_energies, _ZPE,
         equilibrium_potential=0.0, reduction=False,
+        n_electrons=pathway["n_electrons"],   # checked against the steps
     )

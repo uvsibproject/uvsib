@@ -90,6 +90,8 @@ The platform supports **7 major electrochemical reactions** with multiple pathwa
    - Volmer: * + H⁺ + e⁻ → *H
    - Heyrovsky: *H + H⁺ + e⁻ → H₂(g) + *
 
+Volmer–Heyrovsky (keys `volmer`, used by the web frontend, and `volmer_heyrovsky`) has the limiting-potential overpotential η = |ΔG_H*|. The key `volmer_tafel` returns the same number, but Tafel transfers no electron and does not shift with the potential, so there |ΔG_H*| is only the activity descriptor.
+
 **Catalysts:** Pt, Pd, Ir (Volmer–Tafel); MoS₂, Au, Ag, Ni–Mo (Volmer–Heyrovsky)
 
 ---
@@ -165,9 +167,9 @@ The platform supports **7 major electrochemical reactions** with multiple pathwa
 **CHE Reference:** Cl⁻/Cl₂ couple, E° = 1.36 V vs SHE
 
 **3 Pathways:**
-1. **'volmer_tafel':** * + Cl⁻ → *Cl, then 2 *Cl → Cl₂(g) + 2 * (Pt, Ru, Pd)
-2. **'volmer_heyrovsky':** * + Cl⁻ → *Cl, then *Cl + Cl⁻ → Cl₂(g) + * (RuO₂, IrO₂)
-3. **'krishtalik':** *O + Cl⁻ → *OCl, then *OCl + Cl⁻ → Cl₂ + *O (RuO₂, IrO₂, Co₃O₄)
+1. **'volmer'** (web frontend; older name 'volmer_heyrovsky')**:** * + Cl⁻ → *Cl + e⁻, then *Cl + Cl⁻ → Cl₂(g) + * + e⁻ (RuO₂, IrO₂)
+2. **'volmer_tafel':** * + Cl⁻ → *Cl + e⁻, then 2 *Cl → Cl₂(g) + 2 * (Pt, Ru, Pd); η = |ΔG_Cl*| is only the activity descriptor here
+3. **'krishtalik':** *O + Cl⁻ → *OCl + e⁻, then *OCl + Cl⁻ → Cl₂(g) + *O + e⁻ (RuO₂, IrO₂, Co₃O₄)
 
 ---
 

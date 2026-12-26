@@ -136,10 +136,14 @@ Dispatch key: `{"CER": "<pathway_name>"}`. CHE referenced to the Cl⁻/Cl₂ cou
 
 Pathways implemented
 --------------------
-- ``'volmer'``           : \* + Cl⁻ → \*Cl, then \*Cl → ½ Cl₂(g) + \*  (name used by the web frontend; covers the next two, which give identical results)
-- ``'volmer_tafel'``     : \* + Cl⁻ → \*Cl, then 2 \*Cl → Cl₂(g) + 2 \*    (Pt, Ru, Pd)
-- ``'volmer_heyrovsky'`` : \* + Cl⁻ → \*Cl, then \*Cl + Cl⁻ → Cl₂(g) + \*  (RuO₂, IrO₂)
-- ``'krishtalik'``       : \*O + Cl⁻ → \*OCl, then \*OCl + Cl⁻ → Cl₂ + \*O  (RuO₂, IrO₂, Co₃O₄)
+- ``'volmer'``           : \* + Cl⁻ → \*Cl + e⁻, then \*Cl + Cl⁻ → Cl₂(g) + \* + e⁻  (name used by the web frontend; Volmer–Heyrovsky, 2 Cl⁻ → Cl₂ + 2 e⁻; RuO₂, IrO₂)
+- ``'volmer_heyrovsky'`` : the same mechanism under its older name
+- ``'volmer_tafel'``     : \* + Cl⁻ → \*Cl + e⁻, then 2 \*Cl → Cl₂(g) + 2 \*    (Pt, Ru, Pd)
+- ``'krishtalik'``       : \*O + Cl⁻ → \*OCl + e⁻, then \*OCl + Cl⁻ → Cl₂(g) + \*O + e⁻  (RuO₂, IrO₂, Co₃O₄)
+
+As for HER, Tafel (chemical, 2 \*Cl, no electron) and Heyrovsky (one electron) are
+different elementary reactions. η = |ΔG_Cl\*| is the limiting-potential result of
+Volmer–Heyrovsky; for `volmer_tafel` it is only the activity descriptor.
 
 References
 ----------
@@ -156,9 +160,15 @@ single intermediate, |ΔG_H\*| ≈ 0 marks the volcano apex.
 
 Pathways implemented
 --------------------
-- ``'volmer'``           : \* + H⁺ + e⁻ → \*H, then \*H → ½ H₂(g) + \*  (name used by the web frontend; covers the next two, which give identical results)
+- ``'volmer'``           : \* + H⁺ + e⁻ → \*H, then \*H + H⁺ + e⁻ → H₂(g) + \*  (name used by the web frontend; Volmer–Heyrovsky, 2 H⁺ + 2 e⁻ → H₂; MoS₂, Au, Ag, Ni–Mo)
+- ``'volmer_heyrovsky'`` : the same mechanism under its older name
 - ``'volmer_tafel'``     : \* + H⁺ + e⁻ → \*H, then 2 \*H → H₂(g) + 2 \*    (Pt, Pd, Ir)
-- ``'volmer_heyrovsky'`` : \* + H⁺ + e⁻ → \*H, then \*H + H⁺ + e⁻ → H₂(g) + \*  (MoS₂, Au, Ag, Ni–Mo)
+
+Tafel and Heyrovsky are different elementary reactions: Heyrovsky transfers one
+electron (ΔG = −ΔG_H\* + eU), Tafel none (ΔG = −2 ΔG_H\* at any potential, without
+\*H–\*H interaction). They agree only per \*H and at U = 0 V. η = |ΔG_H\*| is the
+limiting-potential result of Volmer–Heyrovsky; `volmer_tafel` returns the same
+number, where it is only the activity descriptor.
 
 References
 ----------
@@ -392,9 +402,9 @@ row reports them under `attributes["descriptors"]["steps"]`
 (`pds`, `U_L`, `n_e`, `dG_per_e`, `chemical_steps`, `max_chemical_dG`,
 `max_chemical_step`, `counter_steps`, `counter_dG_at_U_L`). For CO2RR, NOXRR, ORR and NRR the signed `'e-'` counts must add
 up to `n_electrons`, which is checked (a cycle that does not close is
-refused). HER and CER count their
-desorption step as one electron in every pathway (Heyrovsky convention), so
-η stays `|ΔG_H*|` / `|ΔG_Cl*|`.
+refused); the same check runs for HER and CER. Their `volmer` pathway is
+Volmer–Heyrovsky, one electron per step, so η = `|ΔG_H*|` / `|ΔG_Cl*|`.
+`volmer_tafel` is evaluated with the same steps, as a descriptor.
 
 ---
 

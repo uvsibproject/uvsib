@@ -358,8 +358,8 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td><a class="rx-link" href="#her">HER</a></td><td class="eq">volmer_tafel</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">0.00</td><td>H⁺ + e⁻ → ½ H₂, via *H, chemical (Tafel) desorption</td></tr>
-          <tr><td><a class="rx-link" href="#her">HER</a></td><td class="eq">volmer_heyrovsky</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">0.00</td><td>H⁺ + e⁻ → ½ H₂, via *H, electrochemical desorption</td></tr>
+          <tr><td><a class="rx-link" href="#her">HER</a></td><td class="eq">volmer_tafel</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">0.00</td><td>2H⁺ + 2e⁻ → H₂, via *H, chemical (Tafel) desorption</td></tr>
+          <tr><td><a class="rx-link" href="#her">HER</a></td><td class="eq">volmer_heyrovsky</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">2</td><td class="num">0.00</td><td>2H⁺ + 2e⁻ → H₂, via *H, electrochemical (Heyrovsky) desorption</td></tr>
           <tr><td><a class="rx-link" href="#oer">OER</a></td><td class="eq">4e_mechanism</td><td><span class="type-pill anodic"><span class="dot"></span>anodic</span></td><td class="num">4</td><td class="num">1.23</td><td>2 H₂O → O₂ + 4H⁺ + 4e⁻, via *OH → *O → *OOH</td></tr>
           <tr><td><a class="rx-link" href="#orr">ORR</a></td><td class="eq">4e_associative</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">4</td><td class="num">1.23</td><td>O₂ + 4(H⁺+e⁻) → 2 H₂O, via *O₂ → *OOH → *O → *OH</td></tr>
           <tr><td><a class="rx-link" href="#orr">ORR</a></td><td class="eq">4e_dissociative</td><td><span class="type-pill cathodic"><span class="dot"></span>cathodic</span></td><td class="num">4</td><td class="num">1.23</td><td>O₂ → 2*O, then 2*O → 2*OH → 2 H₂O</td></tr>
@@ -396,7 +396,7 @@
       <span class="rx-name">Hydrogen Evolution Reaction</span>
       <span class="rx-file">her.py</span>
     </div>
-    <p class="rx-intro">Single intermediate, <em>*H</em>; the Sabatier volcano apex sits at |ΔG<sub>H*</sub>| ≈ 0. Both pathways share one thermodynamic profile — only the kinetic split of the two electron transfers differs.</p>
+    <p class="rx-intro">Single intermediate, <em>*H</em>; the Sabatier volcano apex sits at |ΔG<sub>H*</sub>| ≈ 0. Tafel (chemical, two *H, no electron) and Heyrovsky (one electron) are different elementary reactions. η = |ΔG<sub>H*</sub>| is the limiting-potential result of volmer_heyrovsky, which the web frontend submits as <em>volmer</em>; volmer_tafel returns the same number, but only as an activity descriptor.</p>
 
     <div class="pathway">
       <div class="pathway-head">
@@ -525,7 +525,7 @@
       <span class="rx-name">Chlorine Evolution Reaction</span>
       <span class="rx-file">cer.py</span>
     </div>
-    <p class="rx-intro">Referenced to the Cl⁻/Cl₂ couple (E° = 1.36 V vs SHE in 1 M HCl) rather than RHE. Each step consumes Cl⁻ instead of H⁺; Cl₂ plays the bookkeeping role H₂ plays elsewhere. Because the reference <em>is</em> the couple itself, the equilibrium offset used in the overpotential calculation is 0.</p>
+    <p class="rx-intro">Referenced to the Cl⁻/Cl₂ couple (E° = 1.36 V vs SHE in 1 M HCl) rather than RHE. Each step consumes Cl⁻ instead of H⁺; Cl₂ plays the bookkeeping role H₂ plays elsewhere. Because the reference <em>is</em> the couple itself, the equilibrium offset used in the overpotential calculation is 0. The web frontend submits volmer_heyrovsky as <em>volmer</em>; its limiting-potential result is η = |ΔG<sub>Cl*</sub>|. volmer_tafel, whose second step transfers no electron, returns the same number only as an activity descriptor.</p>
 
     <div class="pathway">
       <div class="pathway-head">
