@@ -138,7 +138,7 @@ by a neutral NO₃ radical), and its free energy is stored with every row under
 electron (``'e-': -1``), ΔG(U) = ΔG(0 V) − eU, so a more negative potential
 works against it (Liu 2019, Wang 2020, Wang 2022). It can still limit the
 reaction: if ``dG_at_U_L`` is positive, no potential makes all steps downhill,
-and the report shows a warning next to η. The first reduction,
+and the report marks η as a restricted score. The first reduction,
 \*NO₃ + 2(H⁺ + e⁻) → \*NO₂ + H₂O, is computed from the energies. See
 ``nitrate_adsorption_descriptor`` in ``workchains/noxrr.py``.
 
@@ -161,8 +161,10 @@ Model conventions
   2 \*N → N₂ + 2 \*.
 - ``no_to_nh3_nhoh`` is a modelled surface-retained variant: in Halder 2026
   hydroxylamine is released and then reduced.
-- ``no_to_n2o`` splits the dimer unprotonated, a simplification: in de Vooys 2001
-  and Wang 2022 it is protonated first. The dimer starts cis and N-down.
+- ``no_to_n2o``: Liu 2019 write the coupling as one step, 2 \*NO → \*N₂O + \*O (r8);
+  Wang 2022 (Fig. 2) show a separate dimer, \*N₂O₂, that is protonated next. Model
+  choices here: the cis, N-down start, the split of the dimer without protonation,
+  and the stop at N₂O.
 - The first step of ``no2_to_no`` is a net step, adsorption plus dissociation.
 - ``no3_to_n2`` combines steps from several papers; no single source shows the
   complete sequence.
@@ -170,11 +172,11 @@ Model conventions
 Sources of the implementation
 -----------------------------
 - J.-X. Liu, D. Richards, N. Singh, B. R. Goldsmith, *ACS Catal.* **9**, 7052–7064 (2019), doi:10.1021/acscatal.9b02179 — Direct mechanism on stepped metals: N–O scission that leaves \*O on the surface, \*O removed as water, N + N association, N₂O from two NO\*; nitrate adsorption with ΔG(U) = ΔG − eU. Used in: no_dissociative, no_to_n2o, no2_to_no, the last step of no3_to_n2, the nitrate adsorption descriptor.
-- Y. Wang, A. Xu, Z. Wang et al., *J. Am. Chem. Soc.* **142**, 5702–5708 (2020), doi:10.1021/jacs.9b13347 — Ladder NO₃⁻ → \*NO₃ → \*NO₂ → \*NO → \*N → \*NH → \*NH₂ → \*NH₃ with two-electron deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14. Used in: the first three steps of no3_to_nh3 and no3_to_n2 (nitrate adsorption, *NO₃ → *NO₂, *NO₂ → *NO), the nitrate adsorption descriptor.
+- Y. Wang, A. Xu, Z. Wang et al., *J. Am. Chem. Soc.* **142**, 5702–5708 (2020), doi:10.1021/jacs.9b13347 — Order of the nitrate deoxygenation, not the electron count per step used here; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14. Its first deoxygenation starts from charged \*NO₃⁻ and takes one electron, the next takes two (SI, p. S6). Here the adsorption releases one electron (neutral \*NO₃, as in Liu 2019, r1) and each net deoxygenation takes two: the count through \*NO₂ agrees, but the step energies are not interchangeable. Used in: no3_to_nh3 and no3_to_n2 up to \*NO, the nitrate adsorption descriptor.
 - S. Wang, H. Gao, L. Li et al., *Nano Energy* **100**, 107517 (2022), doi:10.1016/j.nanoen.2022.107517 — N-end route \*NO → \*NOH → \*N → \*NH → \*NH₂ → \*NH₃ → NH₃(g); nitrate adsorption as a screening criterion. Used in: no_to_nh3_noh, the tail of no3_to_nh3, the N–O cut of no3_to_n2, the nitrate adsorption descriptor.
-- Z. Yu, M. Gu, Y. Wang, H. Li, Y. Chen, L. Wei, *Adv. Energy Sustain. Res.* **5**, 2300284 (2024), doi:10.1002/aesr.202300284 — Review with the N-end route and the hydroxylamine route. Used in: no_to_nh3_noh, no_to_nh3_nhoh.
+- Z. Yu, M. Gu, Y. Wang, H. Li, Y. Chen, L. Wei, *Adv. Energy Sustain. Res.* **5**, 2300284 (2024), doi:10.1002/aesr.202300284 — Background: review. No step or value here relies on it.
 - F.-Y. Chen, Z.-Y. Wu, S. Gupta et al., *Nat. Nanotechnol.* **17**, 759–767 (2022), doi:10.1038/s41565-022-01121-4 — Deoxygenation that leaves O\* on the surface, removed as OH⁻ at pH 14; 0.69 V vs RHE for NO₃⁻/NH₃. Used in: the oxygen handling of the scission routes, the potential of no3_to_nh3.
-- A. C. A. de Vooys, M. T. M. Koper, R. A. van Santen, J. A. R. van Veen, *J. Catal.* **202**, 387–394 (2001), doi:10.1006/jcat.2001.3275 — NH₃ forms from adsorbed NO; N₂O forms through a protonated NO dimer, HN₂O₂, from adsorbed and dissolved NO. Used in: adsorbed \*NO as the first state of no_to_nh3_noh and no_to_nh3_nhoh, the dimer of no_to_n2o.
+- A. C. A. de Vooys, M. T. M. Koper, R. A. van Santen, J. A. R. van Veen, *J. Catal.* **202**, 387–394 (2001), doi:10.1006/jcat.2001.3275 — NH₃ forms from adsorbed NO; N₂O is believed to form through a weakly adsorbed NO dimer. Used in: adsorbed \*NO as the first state of no_to_nh3_noh and no_to_nh3_nhoh, the dimer of no_to_n2o.
 - M. Duca, M. C. Figueiredo, V. Climent, P. Rodriguez, J. M. Feliu, M. T. M. Koper, *J. Am. Chem. Soc.* **133**, 10928–10939 (2011), doi:10.1021/ja203234v — Background: N₂ from nitrite on Pt(100) through adsorbed NH₂ and NO. This route is not implemented and does not support the N + N association of no_dissociative.
 - D. Halder, S. Sen, S. Roy, *Commun. Chem.* **9**, 58 (2026), doi:10.1038/s42004-025-01864-w — Review; N-end route (eqs 13–17) and hydroxylamine route with release of NH₂OH (eqs 18–20), used for the order of the intermediates only; 0.69 V (NH₃) and 1.25 V (N₂) vs RHE. Used in: no_to_nh3_noh, no_to_nh3_nhoh, the potentials of no3_to_nh3 and no3_to_n2.
 
@@ -281,6 +283,12 @@ breaks the N–N bond (written as one net step, which does not mean that both ha
 than released NH₃, or that desorbs during relaxation, is counted as released
 (`gas_limit`, also in `no_to_nh3_noh`, `no_to_nh3_nhoh` and `no3_to_nh3`). An
 uphill desorption is not part of η; the report names it.
+
+`dissociative` completes and releases one NH₃ before the second N is
+hydrogenated; both N atoms use the same single-site energies. This is an
+adaptation of Skúlason 2012 (eqs 13–21), where both N atoms go to \*NH, then both
+to \*NH₂, then both to \*NH₃ before desorption. With independent-site energies
+both orders give the same η.
 
 Not in η: the N₂ scission of `dissociative` (a chemical step, so a low or even
 negative η does not mean an active surface; read its ΔG together with η) and the
@@ -478,7 +486,8 @@ with `n_e < 0` is a **counter-current step**: it releases an electron in a
 reduction (the nitrate adsorption NO₃⁻ + \* → \*NO₃ + e⁻), so driving the
 reduction harder makes it more uphill, and it is not part of η either. If it is
 still uphill at `U_L`, no potential makes all steps downhill, however low η is
-(`counter_uphill_at_U_L`). The report names both kinds of uphill step next to η;
+(`counter_uphill_at_U_L`). The report names both kinds of uphill step next to η
+and marks η as a "Restricted score: no potential makes all steps downhill in this model";
 a chemical step is highlighted above 0.75 eV, a guide value (a barrier of that
 height gives about one event per second at 300 K, and a barrier is at least as
 high as ΔG). Each stored row reports them under `attributes["descriptors"]["steps"]`

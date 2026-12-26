@@ -1182,10 +1182,11 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
     ----------
     Liu et al. *ACS Catal.* **9**, 7052 (2019) — N–O scission leaving *O,
         N + N association, N₂O from two NO*.
-    Wang et al. *J. Am. Chem. Soc.* **142**, 5702 (2020) — NO₃⁻ → NH₃ ladder.
+    Wang et al. *J. Am. Chem. Soc.* **142**, 5702 (2020) — order of the
+        nitrate deoxygenation (not the electron count per step).
     Wang et al. *Nano Energy* **100**, 107517 (2022) — N-end route via *NOH.
-    Yu et al. *Adv. Energy Sustain. Res.* **5**, 2300284 (2024) — N-end and
-        hydroxylamine routes.
+    Yu et al. *Adv. Energy Sustain. Res.* **5**, 2300284 (2024) — review,
+        background only.
     Chen et al. *Nat. Nanotechnol.* **17**, 759 (2022) — deoxygenation leaving O*.
     de Vooys et al. *J. Catal.* **202**, 387 (2001) — NH₃ from adsorbed NO,
         N₂O through an NO dimer.

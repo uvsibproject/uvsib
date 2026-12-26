@@ -12,7 +12,11 @@ alternating  : *N2 → *NNH → *NHNH → *NHNH2 → *N2H4 → *NH2 + NH3 → *N
                (H atoms alternate between the two N atoms)
 dissociative : N2 → 2 *N → 2 *NH → 2 *NH2 → 2 *NH3 → 2 NH3
                (single-site bookkeeping; favoured by strong *N binding, but
-               too strong binding can poison the surface)
+               too strong binding can poison the surface). The steps below
+               complete and release one NH3 before the second N is
+               hydrogenated; in Skulason et al. (2012, eqs 13-21) both N go
+               to *NH, then *NH2, then *NH3 before desorption. With
+               independent-site energies both orders give the same eta.
 
 NH3 release
 -----------

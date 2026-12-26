@@ -718,7 +718,7 @@ structures = client.materials.search(
 7. Liu et al., *ACS Catal.* **9**, 7052 (2019) — direct mechanism: N–O scission leaving \*O, N + N association, N₂O from two NO\*
 8. Wang et al., *J. Am. Chem. Soc.* **142**, 5702 (2020) — nitrate-to-ammonia ladder, nitrate adsorption as descriptor
 9. Wang et al., *Nano Energy* **100**, 107517 (2022) — N-end route through \*NOH
-10. Yu et al., *Adv. Energy Sustain. Res.* **5**, 2300284 (2024) — N-end and hydroxylamine routes
+10. Yu et al., *Adv. Energy Sustain. Res.* **5**, 2300284 (2024) — review, background only
 11. Chen et al., *Nat. Nanotechnol.* **17**, 759 (2022) — deoxygenation leaving O\*, NO₃⁻/NH₃ potential
 12. de Vooys et al., *J. Catal.* **202**, 387 (2001) — NH₃ from adsorbed NO, N₂O through an NO dimer
 13. Duca et al., *J. Am. Chem. Soc.* **133**, 10928 (2011) — NO dissociation and N + N in the surface-science scheme

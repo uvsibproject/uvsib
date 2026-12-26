@@ -26,21 +26,24 @@ doi:10.1021/acscatal.9b02179
     adsorption dG(U) = dG - eU.
     -> no_dissociative, no_to_n2o, no2_to_no, last step of no3_to_n2, descriptor
 Wang et al., J. Am. Chem. Soc. 142, 5702 (2020), doi:10.1021/jacs.9b13347
-    NO3- -> *NO3 -> *NO2 -> *NO -> *N -> *NH -> *NH2 -> *NH3 with two-electron
-    deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14.
-    -> first three steps of no3_to_nh3 and no3_to_n2, descriptor
+    Order of the nitrate deoxygenation; nitrate adsorption limits Cu; 0.69 V vs
+    RHE at pH 14. NOT the electron count per step used here: its first
+    deoxygenation starts from charged *NO3- and takes one electron, the next
+    takes two (SI, p. S6). Here the adsorption releases one electron (neutral
+    *NO3, as in Liu 2019, r1) and each net deoxygenation takes two. The count
+    through *NO2 agrees; the step energies are not interchangeable.
+    -> no3_to_nh3 and no3_to_n2 up to *NO, descriptor
 Wang et al., Nano Energy 100, 107517 (2022), doi:10.1016/j.nanoen.2022.107517
     N-end route *NO -> *NOH -> *N -> *NH -> *NH2 -> *NH3 -> NH3(g).
     -> no_to_nh3_noh, tail of no3_to_nh3, N-O cut of no3_to_n2
 Yu et al., Adv. Energy Sustain. Res. 5, 2300284 (2024), doi:10.1002/aesr.202300284
-    Review with the N-end route and the hydroxylamine route.
-    -> no_to_nh3_noh, no_to_nh3_nhoh
+    Review, background only: no step or value here relies on it.
 Chen et al., Nat. Nanotechnol. 17, 759 (2022), doi:10.1038/s41565-022-01121-4
     Deoxygenation that leaves O*, removed as OH- at pH 14; 0.69 V vs RHE.
     -> oxygen handling of the scission routes, potential of no3_to_nh3
 de Vooys et al., J. Catal. 202, 387 (2001), doi:10.1006/jcat.2001.3275
-    NH3 forms from adsorbed NO; N2O forms through a protonated NO dimer, HN2O2,
-    from adsorbed and dissolved NO.
+    NH3 forms from adsorbed NO; N2O is believed to form through a weakly
+    adsorbed NO dimer.
     -> adsorbed *NO as first state of no_to_nh3_*, dimer of no_to_n2o
 Duca et al., J. Am. Chem. Soc. 133, 10928 (2011), doi:10.1021/ja203234v
     N2 from nitrite on Pt(100) through adsorbed NH2 and NO. Background only: this
@@ -120,7 +123,8 @@ NOXRR_PATHWAYS = {
     },
     "no_to_nh3_nhoh": {
         # Modelled surface-retained variant: hydroxylamine stays adsorbed and is
-        # reduced there. In Yu et al. (2024) it is released and then reduced.
+        # reduced there. In Halder et al. (2026, eqs 18-20) it is released and then
+        # reduced.
         "equilibrium_potential": 0.70,   # V vs RHE (NO/NH3, standard dGf)
         "n_electrons": 5,                # NO + 5(H+ + e-) → NH3 + H2O
         "gas_limit": ["*NH3"],           # *NH3 above NH3(g) leaves (utils.che_overpotential)
@@ -137,8 +141,10 @@ NOXRR_PATHWAYS = {
     },
     "no_to_n2o": {
         # 2 NO + 2 (H+ + e-) -> N2O + H2O
-        # The dimer splits unprotonated here, a simplification: in de Vooys et
-        # al. (2001) and Wang et al. (2022) it is protonated first.
+        # Liu et al. (2019) write the coupling as one step, 2 *NO -> *N2O + *O
+        # (r8). Wang et al. (2022, Fig. 2) have a separate dimer, *N2O2, that is
+        # protonated next. Model choices here: the cis start, the split of the
+        # dimer without protonation, the stop at N2O.
         "equilibrium_potential": 1.59,   # V vs RHE (NO/N2O, standard dGf)
         "n_electrons": 2,
         "steps": [
@@ -208,8 +214,8 @@ NOXRR_PATHWAYS = {
         # 1.25 V at pH 0 (standard dGf). Every oxygen leaves as H2O.
         #
         # N-O is cleaved through *NOH, exactly as in no3_to_nh3 (the N-end
-        # route: Wang et al., Nano Energy 100, 107517 (2022); Yu et al., Adv.
-        # Energy Sustain. Res. 5, 2300284 (2024)). The former step
+        # route: Wang et al., Nano Energy 100, 107517 (2022), Fig. 2). The
+        # former step
         # '*NO -> *N + O' released the last oxygen as 1/2 O2: the two (H+ + e-)
         # that reduce it to water were missing, so the steps delivered 3 e- per
         # N while the pin assumed 5. The last step is now per N like the others
