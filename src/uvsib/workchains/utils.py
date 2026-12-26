@@ -213,24 +213,25 @@ def gas_limit_pairs(steps, gas_limit):
     exchanges ``species`` with its gas, the index of the electrochemical step
     on the other side of ``species``, and whether the chemical step releases
     the gas (``*CO -> CO(g)``, True) or consumes it (``O2 -> *O2``, False).
-    Indices count the real steps (the ``{}`` marker not counted). Raises
-    ValueError when ``species`` is not in exactly one chemical step and one
-    electrochemical neighbour."""
+    Indices count the real steps (the ``{}`` marker not counted). A species
+    exchanged more than once (NRR dissociative: two NH3 releases) gives one
+    entry per exchange. Raises ValueError unless every step holding
+    ``species`` belongs to exactly one such chemical + electrochemical pair."""
     real = [r for r in steps if r]
     pairs = []
     for species in gas_limit or ():
         holders = [i for i, r in enumerate(real) if species in step_species(r)]
         chem = [i for i in holders if step_counts(real[i])[0] == 0]
-        if len(holders) != 2 or len(chem) != 1:
-            raise ValueError(f"gas limit {species!r}: needs one chemical and one electrochemical step, "
+        if not chem or len(holders) != 2 * len(chem):
+            raise ValueError(f"gas limit {species!r}: needs one electrochemical step per chemical step, "
                              f"found steps {holders}")
-        c = chem[0]
-        k = next(i for i in holders if i != c)
-        desorbs = step_species(real[c])[species] < 0
-        if abs(k - c) != 1 or (k > c) == desorbs:
-            raise ValueError(f"gas limit {species!r}: the electrochemical step must form it right "
-                             f"before its desorption, or consume it right after its adsorption")
-        pairs.append((species, c, k, desorbs))
+        for c in chem:
+            desorbs = step_species(real[c])[species] < 0
+            k = c - 1 if desorbs else c + 1
+            if k not in holders or k in chem:
+                raise ValueError(f"gas limit {species!r}: the electrochemical step must form it right "
+                                 f"before its desorption, or consume it right after its adsorption")
+            pairs.append((species, c, k, desorbs))
     return pairs
 
 
@@ -308,7 +309,7 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
     -------------------------------------------
     For an adsorbed molecule that a chemical step exchanges with its gas
     (``*CO -> CO(g) + *`` in CO2 -> CO, ``O2 + * -> *O2`` in the associative
-    ORR), the state on the path is the lower of the two:
+    ORR, ``*NH3 -> NH3 + *`` in NRR and in NO / NO3- -> NH3), the state on the path is the lower of the two:
 
         G_eff(*X) = min(G(*X), G(*) + G(X, gas))      (standard CHE scheme)
 
@@ -429,8 +430,9 @@ def gas_limit_used(reaction, reaction_path, energies, dg_steps):
     if not species or not dg_steps:
         return []
     steps, _ = che_pathway(reaction, reaction_path)
-    return [x for x, c, _, _ in gas_limit_pairs(steps, species)
+    used = [x for x, c, _, _ in gas_limit_pairs(steps, species)
             if x not in energies or dg_steps[c] == 0.0]
+    return list(dict.fromkeys(used))   # once per species, also if released twice
 
 
 def che_pathway(reaction, reaction_path):

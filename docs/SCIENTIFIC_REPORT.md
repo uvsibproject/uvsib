@@ -135,7 +135,7 @@ Volmer–Heyrovsky (keys `volmer`, used by the web frontend, and `volmer_heyrovs
 **Electrochemical analog of Haber–Bosch process**
 
 **Pathways:**
-1. **'distal':** N₂ → *NNH → *NNH₂ → *N + NH₃ → *NH → *NH₂ → NH₃
+1. **'distal':** N₂ → *NNH → *NNH₂ → *N + NH₃ → *NH → *NH₂ → *NH₃ → NH₃
    - Catalysts: Ru, Mo, Re, Mo–N₃
 
 2. **'alternating':** N₂ → *NNH → *NHNH → *NHNH₂ → *N₂H₄ → *NH₂ + NH₃ → *NH₃

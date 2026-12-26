@@ -1471,6 +1471,7 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
         name="no_to_nh3_noh",
         description="Electrochemical NO reduction to NH₃ via *NOH → *N pathway",
         overall_reaction="NO + 5(H+ + e-) → NH3 + H2O",
+        gas_limit=["*NH3"],
         selectivity_metals=["Cu", "Fe", "Co"],
         steps=[
             ReactionStep(
@@ -1510,6 +1511,7 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
         name="no_to_nh3_nhoh",
         description="Electrochemical NO reduction to NH₃ via hydroxylamine (*NH₂OH)",
         overall_reaction="NO + 5(H+ + e-) → NH3 + H2O",
+        gas_limit=["*NH3"],
         selectivity_metals=["Cu", "Pt", "Ag"],
         steps=[
             ReactionStep(
@@ -1620,6 +1622,7 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
         name="no3_to_nh3",
         description="Electrochemical NO₃⁻ reduction to NH₃ (eNO3RR) via NOH route",
         overall_reaction="NO3- + 9 H+ + 8 e- → NH3 + 3 H2O",
+        gas_limit=["*NH3"],
         selectivity_metals=["Cu", "Fe", "Co", "Ru"],
         steps=[
             ReactionStep(
@@ -2266,12 +2269,12 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
 
     Pathways implemented
     --------------------
-    - 'distal'        : *N2 → *NNH → *NNH₂ → *N + NH₃ → *NH → *NH₂ → NH₃
+    - 'distal'        : *N2 → *NNH → *NNH₂ → *N + NH₃ → *NH → *NH₂ → *NH₃ → NH₃
                         (one N hydrogenated and released first, then the other)
     - 'alternating'   : *N2 → *NNH → *NHNH → *NHNH₂ → *NH₂NH₂ → 2 NH₃
                         (H atoms alternate between the two N atoms)
-    - 'dissociative'  : N2 → 2*N → 2*NH → 2*NH₂ → 2 NH₃
-                        (Haber–Bosch-like; needs very strong *N binding, rare
+    - 'dissociative'  : N2 → 2*N → 2*NH → 2*NH₂ → 2*NH₃ → 2 NH₃
+                        (Haber–Bosch-like; favoured by strong *N binding, rare
                         electrochemically)
 
     Returns
@@ -2438,6 +2441,7 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
         description="NRR via distal mechanism: distal N fully hydrogenated and released as NH3 first",
         overall_reaction="N2 + 6(H+ + e-) → 2 NH3",
         selectivity_metals=["Ru", "Mo", "Re", "Mo-N3"],
+        gas_limit=["*NH3"],
         steps=[
             ReactionStep(
                 reactant="N2_ads", product="NNH",
@@ -2463,8 +2467,12 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
                 step_type="electrochemical", electrons=-1, protons=1,
             ),
             ReactionStep(
-                reactant="NH2", product="N2_ads",  # bare-surface marker
+                reactant="NH2", product="NH3",
                 step_type="electrochemical", electrons=-1, protons=1,
+            ),
+            ReactionStep(
+                reactant="NH3", product="N2_ads",  # bare-surface marker
+                step_type="chemical", electrons=0, protons=0,
                 released=["NH3"],
                 notes="second NH3 desorbs; site available for next N2",
             ),
@@ -2477,6 +2485,7 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
         description="NRR via alternating mechanism: H atoms alternate between the two N atoms",
         overall_reaction="N2 + 6(H+ + e-) → 2 NH3",
         selectivity_metals=["Fe", "Co", "Fe-N4"],
+        gas_limit=["*NH3"],
         steps=[
             ReactionStep(
                 reactant="N2_ads", product="NNH",
@@ -2515,12 +2524,13 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
         ],
     ))
 
-    # 3 ── Dissociative (Haber-Bosch-like, needs strong *N binding)
+    # 3 ── Dissociative (Haber-Bosch-like, favoured by strong *N binding)
     _reg(ReactionPathway(
         name="dissociative",
         description="NRR via initial N2 dissociation then sequential protonation of *N",
         overall_reaction="N2 + 6(H+ + e-) → 2 NH3",
         selectivity_metals=["Fe", "Ru", "Os"],
+        gas_limit=["*NH3"],
         steps=[
             ReactionStep(
                 reactant="N2_ads", product="N",
@@ -2536,8 +2546,12 @@ def generate_nrr_adsorbates(pathway_name: str) -> tuple:
                 step_type="electrochemical", electrons=-1, protons=1,
             ),
             ReactionStep(
-                reactant="NH2", product="N2_ads",  # bare-surface marker
+                reactant="NH2", product="NH3",
                 step_type="electrochemical", electrons=-1, protons=1,
+            ),
+            ReactionStep(
+                reactant="NH3", product="N2_ads",  # bare-surface marker
+                step_type="chemical", electrons=0, protons=0,
                 released=["NH3"],
                 notes="single-site bookkeeping; full 2-NH3 turnover spans two sites",
             ),

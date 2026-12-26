@@ -81,6 +81,10 @@ _ZPE = load_zpe("noxrr")
 # are chemical steps; a positive dG there is not removed by the potential.
 # The NO -> NH3 routes start with NO adsorption and hydrogenate adsorbed *NO,
 # as no3_to_nh3 does and as in de Vooys et al., J. Catal. 202, 387 (2001).
+# *NH3 that is less stable than NH3(g), or that desorbed during relaxation, is
+# counted as gas (gas limit), as in the NRR pathways: *NH2 + H+ + e- -> NH3(g)
+# is then one electrochemical step. In the two NO -> NH3 pathways the pin
+# closes the desorption, so in that case its residual enters that step.
 NOXRR_PATHWAYS = {
     "no_dissociative": {
         # Written per nitrogen:  NO + 2 (H+ + e-) -> 1/2 N2 + H2O
@@ -99,6 +103,7 @@ NOXRR_PATHWAYS = {
     "no_to_nh3_noh": {
         "equilibrium_potential": 0.70,   # V vs RHE (NO/NH3, standard dGf)
         "n_electrons": 5,                # NO + 5(H+ + e-) → NH3 + H2O
+        "gas_limit": ["*NH3"],           # *NH3 above NH3(g) leaves (utils.che_overpotential)
         "steps": [
             {},
             {'*NO':   +1, '*':   -1, 'NO': -1, 'e-': 0, 'H+': 0}, # NO + * → *NO
@@ -115,6 +120,7 @@ NOXRR_PATHWAYS = {
         # reduced there. In Yu et al. (2024) it is released and then reduced.
         "equilibrium_potential": 0.70,   # V vs RHE (NO/NH3, standard dGf)
         "n_electrons": 5,                # NO + 5(H+ + e-) → NH3 + H2O
+        "gas_limit": ["*NH3"],           # *NH3 above NH3(g) leaves (utils.che_overpotential)
         "steps": [
             {},
             {'*NO':    +1, '*':   -1, 'NO': -1, 'e-': 0, 'H+': 0}, # NO + * → *NO
@@ -177,6 +183,7 @@ NOXRR_PATHWAYS = {
         "equilibrium_potential": 0.80,   # V vs RHE (NO3-/NH3(g), standard dGf, pH 0)
         "n_electrons": 8,
         "pin_step": 0,
+        "gas_limit": ["*NH3"],           # *NH3 above NH3(g) leaves (utils.che_overpotential)
         "steps": [
             {},
             {'*NO3': +1, '*': -1, 'NO3': -1, 'e-': -1, 'H+': 0},                     # NO3- + * → *NO3 + e- (nitrate adsorption; counter-current, closed by the pin)
@@ -276,6 +283,7 @@ def calculate_noxrr_overpotential(adsorption_energies, pathway_name):
         pathway["equilibrium_potential"], reduction=True,
         n_electrons=pathway["n_electrons"], pin_total=True,
         pin_step=pathway.get("pin_step", -1),
+        gas_limit=pathway.get("gas_limit"),
     )
 
 

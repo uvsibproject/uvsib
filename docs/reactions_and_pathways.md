@@ -255,13 +255,29 @@ added; the difference takes up both, together with the model error.
 
 Pathways implemented
 --------------------
-- ``'distal'``       : \*N₂ → \*NNH → \*NNH₂ → \*N + NH₃ → \*NH → \*NH₂ → NH₃                 (Ru, Mo, Re, Mo–N₃)
+- ``'distal'``       : \*N₂ → \*NNH → \*NNH₂ → \*N + NH₃ → \*NH → \*NH₂ → \*NH₃ → NH₃         (Ru, Mo, Re, Mo–N₃)
 - ``'alternating'``  : \*N₂ → \*NNH → \*NHNH → \*NHNH₂ → \*N₂H₄ → \*NH₂ + NH₃ → \*NH₃ → NH₃   (Fe, Co, Fe–N₄)
-- ``'dissociative'`` : N₂ → 2 \*N → 2 \*NH → 2 \*NH₂ → 2 NH₃                                  (Fe, Ru, Os; needs strong \*N binding)
+- ``'dissociative'`` : N₂ → 2 \*N → 2 \*NH → 2 \*NH₂ → 2 \*NH₃ → 2 NH₃                        (Fe, Ru, Os; favoured by strong \*N binding)
+
+NH₃ release: every pathway forms \*NH₃ first and releases it in a chemical step,
+like the NO / NO₃⁻ → NH₃ pathways, so η does not depend on how the release is
+written. The first NH₃ of `distal` and `alternating` leaves in the step that
+breaks the N–N bond (concerted cleavage and release). \*NH₃ that is less stable
+than released NH₃, or that desorbs during relaxation, is counted as released
+(`gas_limit`, also in `no_to_nh3_noh`, `no_to_nh3_nhoh` and `no3_to_nh3`). An
+uphill desorption is not part of η; the report names it.
+
+Not in η: the N₂ scission of `dissociative` (a chemical step, so a low or even
+negative η does not mean an active surface; read its ΔG together with η) and the
+competition with HER. The scission also depends on its barrier, neighbouring
+sites and coverage, and too strong \*N binding can poison the surface. NH₄⁺ is not modelled:
+below about pH 9.25 it is the main dissolved form, and at pH 0 the N₂/NH₄⁺
+potential is about 0.27 V.
 
 References
 ----------
 Skúlason et al. *Phys. Chem. Chem. Phys.* **14**, 1235 (2012).
+Foster et al. *Nat. Catal.* **1**, 490 (2018).
 Montoya et al. *ChemSusChem* **8**, 2180 (2015).
 Singh et al. *ACS Catal.* **7**, 706 (2017).
 Andersen et al. *Nature* **570**, 504 (2019).

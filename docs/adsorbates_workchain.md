@@ -306,10 +306,12 @@ older surfaces, on surfaces with equal sides unless a bulk has none. AKMC, for a
 any ladder row, starts only from single-site rows without
 `attributes["lattice_o"]`.
 
-### Gas limit (CO2 -> CO, associative and 2e- ORR)
+### Gas limit (CO2 -> CO, associative and 2e- ORR, NH3 release)
 
 An adsorbed molecule that a chemical step exchanges with its gas (`*CO ->
-CO(g)` in `co2_to_co`, `O2 -> *O2` in `4e_associative` and `2e_to_h2o2`) is
+CO(g)` in `co2_to_co`, `O2 -> *O2` in `4e_associative` and `2e_to_h2o2`,
+`*NH3 -> NH3` in the three NRR pathways, `no_to_nh3_noh`, `no_to_nh3_nhoh` and
+`no3_to_nh3`) is
 taken at the lower of its adsorbed and gas levels, the standard CHE scheme
 (`gas_limit` in the pathway dicts, `utils.che_overpotential`):
 
@@ -318,7 +320,8 @@ taken at the lower of its adsorbed and gas levels, the standard CHE scheme
 If the gas is lower, the neighbouring electrochemical step goes straight to
 (from) the gas and the chemical step becomes 0. The gas level is the one
 the pathway's own references give: the pinned total in CO2 -> CO, O2 derived
-from H2O in the ORR. Not used in the `co_to_*` routes: there CO must bind to
+from H2O in the ORR, the closed NH3 release in NRR (NH3(aq)). A species may be
+released more than once (NRR `dissociative`). Not used in the `co_to_*` routes: there CO must bind to
 be reduced.
 
 In the job, a gas-limit adsorbate rejected as desorbed or as moved to the

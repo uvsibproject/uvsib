@@ -3274,7 +3274,7 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     of each intermediate. Intermediates whose O is bonded to a lattice O of an oxide
                     (O&ndash;O &lt; 1.65 &Aring;, a peroxo species) are left out. An adsorbate that binds
                     less strongly than its gas (CO in CO<sub>2</sub>&rarr;CO, O<sub>2</sub> in the associative
-                    and 2e<sup>&minus;</sup> ORR) is taken at the gas level, also where it desorbed during
+                    and 2e<sup>&minus;</sup> ORR, NH<sub>3</sub> in NRR and in NO or nitrate&rarr;NH<sub>3</sub>) is taken at the gas level, also where it desorbed during
                     relaxation (<em>at the gas level</em>; standard CHE scheme). <em>Best single site</em>, in
                     grey, is the lowest &eta; over sites that hold every intermediate on the same starting
                     site; as the minimum over many sites it is biased low and is not comparable with
