@@ -44,15 +44,17 @@ All overpotential calculations follow the **CHE model** (Nørskov et al., 2004),
 
 $$\text{Electrochemical step} \rightarrow \text{Thermochemical equivalent}$$
 
-For a proton-electron transfer step at potential U:
+For a step that transfers n proton-electron pairs at potential U (vs RHE):
 
-$$\Delta G(U) = \Delta E - e U$$
+$$\Delta G(U) = \Delta G(0) + n e U \;\text{(reduction)}, \qquad \Delta G(U) = \Delta G(0) - n e U \;\text{(oxidation)}$$
 
-where ΔE is the DFT-computed adsorption energy, e is the electron charge, and U is the applied potential (vs RHE).
+where ΔG(0) is the step energy at U = 0 V: electronic energies (ML or DFT) plus zero-point energies.
 
-**Overpotential** is the minimum potential at which all reaction steps become downhill in free energy:
+The **limiting potential** U_L is the potential at which every electrochemical step in the reaction direction is downhill, each step i divided by its own electron count n_i. The **overpotential** is its distance from the equilibrium potential:
 
-$$\eta = \frac{\max_i |\Delta G_i(U=0)|}{n_e} - U_{\text{eq}}$$
+$$\text{reduction: } U_L = \min_i\left(-\frac{\Delta G_i(0)}{n_i e}\right),\; \eta = U_{\text{eq}} - U_L \qquad \text{oxidation: } U_L = \max_i \frac{\Delta G_i(0)}{n_i e},\; \eta = U_L - U_{\text{eq}}$$
+
+Chemical steps (n = 0) and the nitrate adsorption, which releases an electron, are not part of η; the report names them if they are uphill. CER is evaluated against the Cl⁻/Cl₂ couple itself, so no offset is subtracted. Details: `docs/reactions_and_pathways.md`.
 
 ---
 
@@ -69,7 +71,7 @@ The platform supports **7 major electrochemical reactions** with multiple pathwa
 
 **Intermediate requirements:**
 - Surface sites (*) and *OH, *O, *OOH adsorbates
-- Reference energies: H₂, H₂O, O₂
+- Reference energies: H₂, H₂O (the O₂ release is closed on 4 × 1.23 = 4.92 eV)
 
 **Catalysts:** All noble metals, transition metals, oxides, perovskites
 
@@ -138,10 +140,10 @@ Volmer–Heyrovsky (keys `volmer`, used by the web frontend, and `volmer_heyrovs
 1. **'distal':** N₂ → *NNH → *NNH₂ → *N + NH₃ → *NH → *NH₂ → *NH₃ → NH₃
    - Catalysts: Ru, Mo, Re, Mo–N₃
 
-2. **'alternating':** N₂ → *NNH → *NHNH → *NHNH₂ → *N₂H₄ → *NH₂ + NH₃ → *NH₃
+2. **'alternating':** N₂ → *NNH → *NHNH → *NHNH₂ → *N₂H₄ → *NH₂ + NH₃ → *NH₃ → NH₃
    - Catalysts: Fe, Co, Fe–N₄
 
-3. **'dissociative':** N₂ → 2 *N → 2 *NH → 2 *NH₂ → 2 NH₃
+3. **'dissociative':** N₂ → 2 *N → 2 *NH → 2 *NH₂ → 2 *NH₃ → 2 NH₃
    - Catalysts: Fe, Ru, Os (requires strong N binding)
 
 ---
@@ -420,9 +422,9 @@ update_row(
      - Extract adsorption energy: E_ads = E_surf+ads - E_surf - E_X
 
 4. **CHE Analysis**
-   - Load reference energies from `references.yaml`
+   - Gas references: molecules relaxed with the same model (`codes/files/molecular_references/`)
    - Compute step free energies: ΔG_i(U=0)
-   - Find overpotential: η = max(|ΔG_i|) / n_e - U°
+   - Find limiting potential and overpotential (Section 2)
 
 5. **Storage**
    - Write to PostgreSQL: overpotential, reaction pathways, energetics
@@ -431,25 +433,18 @@ update_row(
 ### 9.2 Example: OER Calculation
 
 ```python
-# Input: Surface with adsorption energies
-ads_energies = {
-    '*':    0.00,      # reference (clean surface)
-    '*OH': -1.50,      # eV (negative = favorable)
-    '*O':  -1.80,
-    '*OOH': -2.30
-}
+# Input: total energies (eV) of the clean slab, the slab with each
+# intermediate, and the gas references, all from the same model
+energies = {'*': ..., '*OH': ..., '*O': ..., '*OOH': ..., 'H2': ..., 'H2O': ...}
 
 # Execute CHE model
 overpotential, dg_steps, dg_cumulative = calculate_oer_overpotential(
-    ads_energies,
-    pathway_name="4e_mechanism",
-    method="dft",
-    func="r2SCAN"
+    energies,
+    pathway_name="4e_mechanism"
 )
 
-# Output: Thermodynamic limiting step
-# Example: [0.45, 0.52, 0.38, 0.41] V at U = 0
-# => Overpotential = 0.52 - 1.23 = -0.71 V (impossible at equilibrium)
+# Example: dg_steps = [1.05, 1.60, 1.35, 0.92] eV at U = 0 (sum 4.92 eV)
+# => overpotential = 1.60 - 1.23 = 0.37 V, set by *OH -> *O
 ```
 
 ---
@@ -772,7 +767,7 @@ uvsib/
 │   ├── oer.py, her.py, co2rr.py, etc.  # Overpotential calculators
 │   ├── surface_builder.py    # Slab generation
 │   ├── main.py               # Master orchestration
-│   └── references.yaml       # CHE reference energies
+│   └── zpe_corrections.yaml  # zero-point energies
 ├── db/                        # PostgreSQL interface
 │   ├── tables.py             # SQLAlchemy ORM
 │   ├── session.py            # Connection management

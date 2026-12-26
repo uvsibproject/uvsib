@@ -19,7 +19,8 @@ NH3 release
 Every pathway forms *NH3 first and releases it in a chemical step, like the
 NO / NO3- -> NH3 pathways, so eta does not depend on how the release is
 written. The first NH3 of 'distal' and 'alternating' leaves in the step that
-breaks the N-N bond (concerted cleavage and release). *NH3 that is less stable
+breaks the N-N bond (written as one net step, which does not mean that both
+happen at the same time). *NH3 that is less stable
 than released NH3, or that desorbs during relaxation, is counted as released
 (gas limit, utils.che_overpotential). An uphill desorption is not part of eta;
 it is reported as a chemical step.
@@ -63,7 +64,7 @@ NRR_PATHWAYS = {
             {'*N2':     +1, '*':       -1, 'N2': -1, 'e-': 0, 'H+': 0},      # N2 + * → *N2 (chemical adsorption)
             {'*NNH':    +1, '*N2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *N2 + (H+ + e-) → *NNH
             {'*NNH2':   +1, '*NNH':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *NNH + (H+ + e-) → *NNH2
-            {'*N':      +1, 'NH3': +1, '*NNH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NNH2 + (H+ + e-) → *N + NH3(aq) (concerted N-N cleavage and release)
+            {'*N':      +1, 'NH3': +1, '*NNH2': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *NNH2 + (H+ + e-) → *N + NH3(aq) (net step: N-N cleavage and release)
             {'*NH':     +1, '*N':      -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *N + (H+ + e-) → *NH
             {'*NH2':    +1, '*NH':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},    # *NH + (H+ + e-) → *NH2
             {'*NH3':    +1, '*NH2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NH2 + (H+ + e-) → *NH3
@@ -81,7 +82,7 @@ NRR_PATHWAYS = {
             {'*NHNH':   +1, '*NNH':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NNH + (H+ + e-) → *NHNH (H to near N)
             {'*NHNH2':  +1, '*NHNH':    -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NHNH + (H+ + e-) → *NHNH2
             {'*N2H4':   +1, '*NHNH2':   -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NHNH2 + (H+ + e-) → *N2H4 (hydrazine)
-            {'*NH2':    +1, 'NH3': +1, '*N2H4': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *N2H4 + (H+ + e-) → *NH2 + NH3(aq) (concerted N-N cleavage and release)
+            {'*NH2':    +1, 'NH3': +1, '*N2H4': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *N2H4 + (H+ + e-) → *NH2 + NH3(aq) (net step: N-N cleavage and release)
             {'*NH3':    +1, '*NH2':     -1, 'H2': -1/2, 'e-': 1, 'H+': 1},   # *NH2 + (H+ + e-) → *NH3
             {'*':       +1, 'NH3': +1, '*NH3': -1, 'e-': 0, 'H+': 0},        # *NH3 → NH3(aq) + * (chemical desorption)
         ],

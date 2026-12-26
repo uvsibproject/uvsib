@@ -65,10 +65,11 @@ OER run of 2026-12-23 this happened to OOH on TiO2 (001) and SnO2 (110) slabs
 (vacuum ~10 A); on the TiO2 slab, which has unequal sides, it gave the lowest
 TiO2 eta.
 
-For a gas-limit adsorbate of the pathway (`*CO` in CO2 -> CO, `*O2` in the
-associative and 2e- ORR), desorbing or moving to the bottom face is the gas
-state, not a failure: the set is kept and the gas level used (see
-`docs/adsorbates_workchain.md`, "Gas limit").
+For an adsorbate with a release limit (`gas_limit`: `*CO` in CO2 -> CO, `*O2` in
+the associative and 2e- ORR, `*NH3` in NRR and in the NO and nitrate -> NH3
+pathways), desorbing or moving to the bottom face means that it is released, not
+a failure: the set is kept and the released level used (see
+`docs/adsorbates_workchain.md`, "Release limit").
 
 ## Layer 2 -- molecular identity
 

@@ -91,7 +91,14 @@ pathways carry an explicit chemical \*CO desorption / adsorption step, and the
 thermodynamic pin closes it, so the gas-reference residual stays out of η
 while E(\*CO) sets the neighbouring electrochemical step. The closed step is
 reported as a chemical step; a strongly uphill \*CO → CO(g) marks CO
-poisoning.
+poisoning. In `co2_to_co`, \*CO that is less stable than CO(g) is counted as
+released (release limit, see "Overpotential calculators"); the `co_to_*` routes
+have no release limit, because there CO must bind to be reduced.
+
+`co_to_c2h4`: only \*CCHO (\*C–CHO) is modelled, and structures that turn into
+\*CHCO are rejected. For Cu(100), Peng et al., *Nat. Commun.* **13**, 1399 (2022),
+find \*CHCO instead, so the intermediate used here may not be the one that forms
+on copper.
 
 References
 ----------
@@ -137,6 +144,11 @@ and the report shows a warning next to η. The first reduction,
 
 Model conventions
 -----------------
+- U_eq of the nitrate pathways is for pH 0: 0.80 V vs RHE for NO₃⁻/NH₃(g) and
+  1.25 V for NO₃⁻/N₂. They take up more H⁺ than e⁻ (9 per 8 and 6 per 5), so
+  U_eq shifts by −7.4 and −11.8 mV per pH unit on the RHE scale. At pH 14, η
+  would be about 0.10 and 0.17 V lower, and the nitrate adsorption 0.83 eV more
+  uphill at the same potential vs RHE.
 - NO₃⁻ + \* → \*NO₃ + e⁻ is a formal charge-balancing convention; the physical
   charge transfer may differ from one electron. The step is closed on the
   experimental total, so the energy of the neutral NO₃ radical cancels out of
@@ -232,7 +244,9 @@ Pathways implemented
 O₂ is derived from water in all three routes (O₂ + 2 H₂ → 2 H₂O, −4.92 eV).
 ``'2e_to_h2o2'`` is also pinned to O₂ + 2(H⁺ + e⁻) → H₂O₂(aq) = −2 × 0.70 eV,
 closing the H₂O₂ release step: the experimental aqueous H₂O₂ replaces the
-computed gas molecule.
+computed gas molecule. In ``'4e_associative'`` and ``'2e_to_h2o2'``, \*O₂ that is
+less stable than O₂(g) is counted as released (release limit, see "Overpotential
+calculators").
 
 References
 ----------
@@ -400,14 +414,12 @@ model with the same return shape:
 
 ```python
 overpotential, dg_steps, dg_cumulative = calculate_<rxn>_overpotential(
-    adsorption_energies, pathway_name, method, func)
+    adsorption_energies, pathway_name)
 ```
 
-where `adsorption_energies` is a dict keyed by `*X` adsorbate names,
-`pathway_name` matches the pathway keys in this document, and
-`(method, func)` pick the gas-phase reference set from
-`workchains/references.yaml` (e.g. `("dft", "r2SCAN")`,
-`("uPET", "r2SCAN")`).
+where `adsorption_energies` holds the total energies of the clean slab (`*`), of
+the slab with each adsorbate (`*X`) and of the gas references (`H2`, `H2O`, ...),
+and `pathway_name` matches the pathway keys in this document.
 
 | Reaction | Module                  | Pathway keys                                       |
 |----------|-------------------------|----------------------------------------------------|
@@ -425,21 +437,30 @@ covers every adsorbate and gas-phase species touched by these pathways;
 see the file header for the convention (full harmonic ZPE per species,
 not a delta against ZPE-folded references).
 
-**Gas-phase references** are pulled per-call via
-`load_references(method, func)` from `workchains/references.yaml`.
-Prerequisites flagged by the new modules:
-
-- `cer.py` requires a `Cl2:` entry in every `(method, func)` block.
-- `orr.py`'s `2e_to_h2o2` pathway requires an `H2O2:` entry.
+**Gas-phase references** are computed with the same model as the surfaces, from
+the cells in `codes/files/molecular_references/`, and arrive inside
+`adsorption_energies` as energies per molecule. Only those a pathway needs are
+computed, for example `Cl2` for CER and `H2O2` for `2e_to_h2o2`.
 
 The CER `equilibrium_potential = 1.36` is vs SHE (the Cl⁻/Cl₂ couple),
 not vs RHE — downstream code reading this value should account for the
 reference difference.
 
 The pathway dicts in the per-reaction modules use the same stoichiometric
-convention as `co2rr.py` (positive = product, negative = reactant; each
-electrochemical step adds `H2: +1/2` for proton-coupled chemistry or
-`Cl2: +1/2` for CER's chloride-coupled chemistry).
+convention as `co2rr.py` (positive = product, negative = reactant). A consumed
+(H⁺ + e⁻) is written as `H2: -1/2`, a released one as `H2: +1/2`. In CER, a
+consumed Cl⁻ is written as `Cl2: -1/2`; the step that also releases Cl₂ then has
+−1/2 + 1 = `Cl2: +1/2`.
+
+**Release limit** (`gas_limit` in the pathway dicts). An adsorbed molecule that a
+chemical step exchanges with its released form is taken at the lower of the two:
+G_eff(\*X) = min[G(\*X), G(\*) + G(X)]. The chemical step then has ΔG = 0 and the
+neighbouring electrochemical step starts from, or ends at, the released species.
+The same holds if \*X desorbs during relaxation and no bound structure is found.
+It applies to \*CO in `co2_to_co`, \*O₂ in `4e_associative` and `2e_to_h2o2`, and
+\*NH₃ in the three NRR pathways, `no_to_nh3_noh`, `no_to_nh3_nhoh` and
+`no3_to_nh3`. It is a convention of the calculation; it does not show that the
+bound state never forms. The report shows "counted as released" under η.
 
 Every step also states its electron and proton counts explicitly,
 `'e-': n_e, 'H+': n_H` (no energy). A step with `n_e = 0` is a **chemical

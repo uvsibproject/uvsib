@@ -305,13 +305,13 @@ def che_overpotential(steps, local_energy, zpe, equilibrium_potential,
     computed total from experiment (thermal and entropy terms, solvation,
     model error, also of the other molecules).
 
-    Gas limit (``gas_limit``, list of species)
-    -------------------------------------------
+    Release limit (``gas_limit``, list of species)
+    ----------------------------------------------
     For an adsorbed molecule that a chemical step exchanges with its gas
     (``*CO -> CO(g) + *`` in CO2 -> CO, ``O2 + * -> *O2`` in the associative
     ORR, ``*NH3 -> NH3 + *`` in NRR and in NO / NO3- -> NH3), the state on the path is the lower of the two:
 
-        G_eff(*X) = min(G(*X), G(*) + G(X, gas))      (standard CHE scheme)
+        G_eff(*X) = min(G(*X), G(*) + G(X))      (a convention of the calculation)
 
     If the gas is lower, the electrochemical step next to *X goes straight
     to (or from) the gas: it takes over the chemical step's dG, which becomes
