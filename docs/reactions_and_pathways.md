@@ -178,8 +178,13 @@ Conway & Tilak *Electrochim. Acta* **47**, 3571 (2002).
 Skúlason et al. *J. Phys. Chem. C* **114**, 18182 (2010).
 
 ## ORR — oxygen reduction
-Dispatch key: `{"ORR": "<pathway_name>"}`. Cathodic counterpart of OER. Same
-\*OH–\*OOH scaling relation (~3.2 eV) caps activity at η ≈ 0.3–0.4 V.
+Dispatch key: `{"ORR": "<pathway_name>"}`. Cathodic counterpart of OER.
+For conventional single-site associative four-electron ORR, the approximate
+\*OH–\*OOH adsorption free-energy scaling relation (~3.2 eV) implies an
+idealized minimum overpotential of ~0.37 V within the CHE model. This scaling
+constraint does not directly apply to the dissociative pathway, which bypasses
+\*OOH, or to the two-electron H₂O₂ pathway. Catalysts with distinct binding
+sites may also deviate from conventional scaling.
 
 Pathways implemented
 --------------------

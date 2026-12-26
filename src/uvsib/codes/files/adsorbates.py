@@ -2067,9 +2067,12 @@ def generate_her_adsorbates(pathway_name: str) -> tuple:
 def generate_orr_adsorbates(pathway_name: str) -> tuple:
     """Oxygen reduction reaction pathways on metal / oxide surfaces.
 
-    The cathodic counterpart of OER. Same scaling relations between *OH and
-    *OOH (≈ 3.2 eV gap) constrain the maximum 4e⁻ ORR activity to a
-    theoretical overpotential of ~0.3–0.4 V.
+    The cathodic counterpart of OER. For conventional single-site associative
+    4e⁻ ORR, the approximate *OH–*OOH adsorption free-energy scaling relation
+    (~3.2 eV) implies an idealized minimum overpotential of ~0.37 V within the
+    CHE model. It does not directly apply to the dissociative pathway, which
+    bypasses *OOH, or to the 2e⁻ H₂O₂ pathway. Catalysts with distinct binding
+    sites may also deviate from it.
 
     Pathways implemented
     --------------------

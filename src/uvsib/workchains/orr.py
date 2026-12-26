@@ -1,8 +1,12 @@
 """
 ORR (Oxygen Reduction Reaction) overpotential calculator.
 
-Cathodic counterpart of OER. Same *OH-*OOH scaling relation (~3.2 eV)
-caps the activity at η ≈ 0.3-0.4 V on Pt-group metals.
+Cathodic counterpart of OER. For conventional single-site associative 4e-
+ORR, the approximate *OH-*OOH adsorption free-energy scaling relation
+(~3.2 eV) implies an idealized minimum overpotential of ~0.37 V within the
+CHE model. It does not directly apply to the dissociative pathway, which
+bypasses *OOH, or to the 2e- H2O2 pathway. Catalysts with distinct binding
+sites may also deviate from it. It is not a floor on calculated results.
 
 Supported pathways
 ------------------
