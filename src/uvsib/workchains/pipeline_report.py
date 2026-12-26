@@ -1027,7 +1027,7 @@ _PATHWAY_TITLES = {
         "volmer": "Chlorine evolution (Volmer–Heyrovsky)",
         "volmer_tafel": "Chlorine evolution (Volmer–Tafel)",
         "volmer_heyrovsky": "Chlorine evolution (Volmer–Heyrovsky)",
-        "krishtalik": "Chlorine evolution (Krishtalik)",
+        "krishtalik": "Chlorine evolution (Volmer–Heyrovsky, OCl-mediated)",
     },
     "CO2RR": {
         "co2_to_co": "CO₂ reduction to CO",

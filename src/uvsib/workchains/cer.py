@@ -2,7 +2,8 @@
 CER (Chlorine Evolution Reaction) overpotential calculator.
 
 Uses the CHE-equivalent framework with the Cl-/Cl2 couple as reference
-(E° = 1.36 V vs SHE in 1 M HCl). Each electrochemical step transfers
+(E° ≈ 1.36 V vs SHE at 25 °C, unit chloride activity and standard Cl2
+pressure). Each electrochemical step transfers
 (Cl- + e-), bookkept via Cl2: +1/2 in analogy to H2: +1/2 in OER/CO2RR.
 
 Supported pathways
@@ -12,6 +13,11 @@ volmer_heyrovsky : the same mechanism under its older name
 volmer_tafel     : * + Cl- → *Cl + e-,   then 2 *Cl → Cl2(g) + 2 *
 krishtalik       : *O + Cl- → *OCl + e-, then *OCl + Cl- → Cl2(g) + *O + e-
                    (O-covered oxide route on RuO2(110), IrO2(110), Co3O4)
+
+'krishtalik' is a legacy identifier, kept for stored results and submissions.
+The mechanism is Volmer-Heyrovsky-type via *OCl (one electron per step), NOT
+the classical Volmer-Krishtalik mechanism, which oxidises adsorbed Cl to a
+positively charged intermediate before a chemical step releases Cl2.
 
 'volmer' is the name the web frontend submits: the Volmer-Heyrovsky mechanism,
 2 Cl- → Cl2 + 2 e-. Its limiting potential gives eta = |ΔG_Cl*|.

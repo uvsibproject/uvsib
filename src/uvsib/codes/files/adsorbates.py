@@ -1731,8 +1731,8 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
     """Chlorine evolution reaction pathways on metal / oxide surfaces.
 
     Provides a literature-grounded library of CER intermediates and reaction
-    pathways (CHE model with the Cl⁻/Cl₂ couple as reference, E° = 1.36 V vs SHE
-    in 1 M HCl) that can be placed on *any* surface slab.
+    pathways (CHE model with the Cl⁻/Cl₂ couple as reference, E° ≈ 1.36 V vs SHE
+    at 25 °C, unit chloride activity and standard Cl₂ pressure) that can be placed on *any* surface slab.
 
     Pathways implemented
     --------------------
@@ -1742,7 +1742,9 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
     - 'volmer_tafel'      : * + Cl⁻ → *Cl + e⁻, then 2*Cl → Cl₂(g) + 2*  (metallic Pt, Ru);
                             eta is the |ΔG_Cl*| descriptor, see workchains/cer.py
     - 'krishtalik'        : *O + Cl⁻ → *OCl + e⁻, then *OCl + Cl⁻ → Cl₂(g) + *O + e⁻
-                            (O-covered oxide route on RuO₂(110), Co₃O₄, …)
+                            (O-covered oxide route on RuO₂(110), Co₃O₄, …);
+                            legacy name: Volmer–Heyrovsky-type via *OCl, not the
+                            classical Volmer–Krishtalik mechanism
 
     The electrochemical steps consume Cl⁻ rather than H⁺; the CHE-equivalent reference
     is the Cl⁻/Cl₂ couple. Each pathway is two electrons total to balance
@@ -1774,7 +1776,7 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
         )
 
     def _ocl():
-        """*OCl — O-down, Cl pointing up (Krishtalik intermediate on oxide)."""
+        """*OCl — O-down, Cl pointing up (OCl-mediated CER intermediate on oxide)."""
         return _create_adsorbate_with_dummy(
             ["O", "Cl"],
             [[0.00, 0.00, 0.00], [0.00, 0.00, 1.70]],
@@ -1782,7 +1784,7 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
         )
 
     def _o_ads():
-        """*O — atomic oxygen (Krishtalik starting state on O-covered oxide)."""
+        """*O — atomic oxygen (OCl-mediated CER starting state on O-covered oxide)."""
         return _create_adsorbate_with_dummy(
             ["O"],
             [[0, 0, 0]],
@@ -1887,7 +1889,7 @@ def generate_cer_adsorbates(pathway_name: str) -> tuple:
         ],
     ))
 
-    # 3 ── Krishtalik: oxide route via *OCl intermediate (O-covered active site)
+    # 3 ── OCl-mediated Volmer–Heyrovsky on an O-covered site ('krishtalik' is a legacy name)
     _reg(ReactionPathway(
         name="krishtalik",
         description="CER on O-covered oxide surface via *OCl intermediate",

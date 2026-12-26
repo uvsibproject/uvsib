@@ -131,7 +131,7 @@ Sources of the implementation
 
 ## CER — chlorine evolution
 Dispatch key: `{"CER": "<pathway_name>"}`. CHE referenced to the Cl⁻/Cl₂ couple
-(E° = 1.36 V vs SHE in 1 M HCl). Electrochemical steps consume Cl⁻ instead of H⁺
+(E° ≈ 1.36 V vs SHE at 25 °C, unit chloride activity and standard Cl₂ pressure). Electrochemical steps consume Cl⁻ instead of H⁺
 (`protons=0, electrons=-1`).
 
 Pathways implemented
@@ -139,7 +139,7 @@ Pathways implemented
 - ``'volmer'``           : \* + Cl⁻ → \*Cl + e⁻, then \*Cl + Cl⁻ → Cl₂(g) + \* + e⁻  (name used by the web frontend; Volmer–Heyrovsky, 2 Cl⁻ → Cl₂ + 2 e⁻; RuO₂, IrO₂)
 - ``'volmer_heyrovsky'`` : the same mechanism under its older name
 - ``'volmer_tafel'``     : \* + Cl⁻ → \*Cl + e⁻, then 2 \*Cl → Cl₂(g) + 2 \*    (Pt, Ru, Pd)
-- ``'krishtalik'``       : \*O + Cl⁻ → \*OCl + e⁻, then \*OCl + Cl⁻ → Cl₂(g) + \*O + e⁻  (RuO₂, IrO₂, Co₃O₄)
+- ``'krishtalik'``       : \*O + Cl⁻ → \*OCl + e⁻, then \*OCl + Cl⁻ → Cl₂(g) + \*O + e⁻  (RuO₂, IrO₂, Co₃O₄; legacy name: Volmer–Heyrovsky-type via \*OCl, not the classical Volmer–Krishtalik mechanism)
 
 As for HER, Tafel (chemical, 2 \*Cl, no electron) and Heyrovsky (one electron) are
 different elementary reactions. η = |ΔG_Cl\*| is the limiting-potential result of
