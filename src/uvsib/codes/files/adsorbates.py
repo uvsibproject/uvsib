@@ -1163,7 +1163,7 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
     - 'no_to_nh3_noh'   : *NO → *NOH → *N → *NH₂ → NH₃       (Cu, Fe)
     - 'no_to_nh3_nhoh'  : *NO → *NOH → *NHOH → *NH₂OH → NH₃  (Cu, hydroxylamine route)
     - 'no_to_n2o'       : 2*NO → *N₂O₂ → *N₂O + *O → N₂O     (Pt, Pd)
-    - 'no2_to_no'       : *NO₂ → *NO + *O                     (prereduction step)
+    - 'no2_to_no'       : NO₂ → *NO + *O, *O → *OH → H₂O      (prereduction step)
     - 'no3_to_nh3'      : *NO₃ → *NO₂ → *NO → … → NH₃        (eNO3RR, Cu)
     - 'no3_to_n2'       : *NO₃ → *NO₂ → *NO → *NOH → *N → N₂ (eNO3RR, Ru)
 
@@ -1726,6 +1726,10 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
     adsorbates = {}
 
     for name in pathway.intermediates:
+        # The no2_to_no ladder (workchains/noxrr.py) starts from NO2(g) and never
+        # uses *NO2; the nitrate pathways do need it.
+        if name == "NO2" and pathway_name == "no2_to_no":
+            continue
         if name in _ADSORBATE_REGISTRY:
             adsorbates[name] = get_noxrr_adsorbate(name)
 
