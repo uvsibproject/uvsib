@@ -13,7 +13,9 @@ no3_to_n2        : NO3- → N2 via *NOH (N-O cleaved as water, per N)
 Descriptor (stored next to eta, never part of it)
 -------------------------------------------------
 nitrate adsorption free energy for the two NO3- pathways, see
-``nitrate_adsorption_descriptor``.
+``nitrate_adsorption_descriptor``. It is left out of eta because it has the
+opposite potential dependence, but it can still limit the reaction: if its dG
+at U_L is positive, no potential makes all steps downhill (the report warns).
 
 Sources
 -------
@@ -60,9 +62,14 @@ _ZPE = load_zpe("noxrr")
 # n_e > 0 set the limiting potential, each as dG / n_e; chemical steps are
 # reported next to eta (utils.che_step_analysis).
 # The nitrate routes start with the nitrate adsorption NO3- + * -> *NO3 + e-
-# ('e-': -1: it releases an electron, against the reduction; its energy uses a
-# neutral NO3 radical) and the pin (pin_step=0) closes it. *NO3 + 2(H+ + e-)
-# -> *NO2 + H2O follows as a computed 2 e- step. Over the whole route NO3-
+# ('e-': -1: it releases an electron, against the reduction). The one electron
+# is a formal charge-balancing convention for a neutral adsorbate-slab model;
+# the physical charge transfer may differ from one. The pin (pin_step=0) closes
+# this step, so the energy of the neutral NO3 radical cancels out of every dG
+# and of eta (it stays only in the dE_vs_NO3 descriptor). *NO3 + 2(H+ + e-)
+# -> *NO2 + H2O and *NO2 + 2(H+ + e-) -> *NO + H2O follow as computed NET 2 e-
+# deoxygenations: they enter eta per electron, an average that can hide a
+# harder single transfer (via *NO3H, *NO2H). Over the whole route NO3-
 # takes one proton more than electrons (9 H+ / 8 e- to NH3, 6 H+ / 5 e- to N2).
 #
 # No pathway releases oxygen as a gas. Where an N-O bond is cut on the surface
@@ -77,6 +84,7 @@ _ZPE = load_zpe("noxrr")
 NOXRR_PATHWAYS = {
     "no_dissociative": {
         # Written per nitrogen:  NO + 2 (H+ + e-) -> 1/2 N2 + H2O
+        # (the coupling itself is 2 *N -> N2 + 2 *)
         "equilibrium_potential": 1.68,   # V vs RHE (NO/N2, standard dGf)
         "n_electrons": 2,
         "steps": [
@@ -103,6 +111,8 @@ NOXRR_PATHWAYS = {
         ],
     },
     "no_to_nh3_nhoh": {
+        # Modelled surface-retained variant: hydroxylamine stays adsorbed and is
+        # reduced there. In Yu et al. (2024) it is released and then reduced.
         "equilibrium_potential": 0.70,   # V vs RHE (NO/NH3, standard dGf)
         "n_electrons": 5,                # NO + 5(H+ + e-) → NH3 + H2O
         "steps": [
@@ -118,12 +128,14 @@ NOXRR_PATHWAYS = {
     },
     "no_to_n2o": {
         # 2 NO + 2 (H+ + e-) -> N2O + H2O
+        # The dimer splits unprotonated here, a simplification: in de Vooys et
+        # al. (2001) and Wang et al. (2022) it is protonated first.
         "equilibrium_potential": 1.59,   # V vs RHE (NO/N2O, standard dGf)
         "n_electrons": 2,
         "steps": [
             {},
             {'*NO':   +2, '*':  -2, 'NO': -2, 'e-': 0, 'H+': 0}, # 2 NO + 2 * → 2 *NO
-            {'*N2O2': +1, '*':  +1, '*NO': -2, 'e-': 0, 'H+': 0}, # 2 *NO → *N2O2 + *  (cis-dimer, frees a site)
+            {'*N2O2': +1, '*':  +1, '*NO': -2, 'e-': 0, 'H+': 0}, # 2 *NO → *N2O2 + *  (dimer, started cis and N-down; the * balances the surface states)
             {'*N2O':  +1, '*O': +1, '*N2O2': -1, '*': -1, 'e-': 0, 'H+': 0}, # *N2O2 + * → *N2O + *O  (N-O scission of the dimer)
             {'*OH':   +1, '*O': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *O + (H+ + e-) → *OH
             {'*':     +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OH + (H+ + e-) → H2O + *
@@ -135,7 +147,7 @@ NOXRR_PATHWAYS = {
         "n_electrons": 2,
         "steps": [
             {},
-            {'*NO': +1, '*O': +1, '*': -2, 'NO2': -1, 'e-': 0, 'H+': 0}, # NO2 + 2 * → *NO + *O  (N-O scission)
+            {'*NO': +1, '*O': +1, '*': -2, 'NO2': -1, 'e-': 0, 'H+': 0}, # NO2 + 2 * → *NO + *O  (net step: adsorption and N-O scission)
             {'*OH': +1, '*O':  -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *O + (H+ + e-) → *OH
             {'*':   +1, 'H2O': +1, '*OH': -1, 'H2': -1/2, 'e-': 1, 'H+': 1}, # *OH + (H+ + e-) → H2O + *
             {'*':   +1, 'NO':  +1, '*NO': -1, 'e-': 0, 'H+': 0}, # *NO → NO(g) + *
@@ -148,8 +160,8 @@ NOXRR_PATHWAYS = {
         # silently made the closed step *NH3 + H+ -> NH4+(aq). With 9 H+ per
         # 8 e- the couple shifts -7.4 mV/pH on the RHE scale, so the 0.69 V vs
         # RHE quoted in the eNO3RR literature (Halder, Sen & Roy, Commun. Chem.
-        # 9, 58 (2026)) is this same couple at pH 14, not an aqueous-NH3 value:
-        # subtract 0.11 V to compare with alkaline experiments.
+        # 9, 58 (2026)) is this same couple at pH 14 (about 0.70 V), not an
+        # aqueous-NH3 value. The shift applies to the equilibrium reference.
         #
         # pin_step=0: the thermodynamic pin closes the nitrate ADSORPTION
         # NO3- + * -> *NO3 + e- instead of the NH3 release. 'NO3' is a neutral
@@ -158,7 +170,7 @@ NOXRR_PATHWAYS = {
         # computed. Closing it puts the experimental nitrate reference (and the
         # pH dependence of the couple) where it belongs. The adsorption
         # releases an electron, against the reduction (counter-current,
-        # 'e-': -1), so it never sets eta: the pin residual stays out of eta,
+        # 'e-': -1), so it is not part of eta: the pin residual stays out of eta,
         # and the first reduction *NO3 -> *NO2 is computed from the energies
         # (Liu et al. 2019, Wang et al. 2020). The adsorption free energy is
         # reported as the nitrate_adsorption descriptor.
@@ -198,7 +210,7 @@ NOXRR_PATHWAYS = {
         #
         # pin_step=0 for the same reason as in no3_to_nh3: 'NO3' is a neutral
         # gas-phase stand-in for NO3-(aq), so the nitrate adsorption is the
-        # step fixed by experiment (counter-current, never sets eta) and N2
+        # step fixed by experiment (counter-current, not part of eta) and N2
         # release keeps its computed value.
         # 6 H+ per 5 e- makes the couple shift -11.8 mV/pH on the RHE scale
         # (1.08 V at pH 14).
@@ -276,8 +288,9 @@ def nitrate_adsorption_descriptor(adsorption_energies, pathway_name, overpotenti
 
         dG_ads(U) = dG_ads(0 V) - e U                     (U vs RHE)
 
-    (Liu et al., ACS Catal. 9, 7052 (2019), eq. 6), and never enters eta
-    (a counter-current step, 'e-': -1). Liu et al. and Wang et al., J. Am.
+    (Liu et al., ACS Catal. 9, 7052 (2019), eq. 6), and is left out of eta
+    (a counter-current step, 'e-': -1). It can still limit the reaction: if
+    ``dG_at_U_L`` is positive, no potential makes all steps downhill. Liu et al. and Wang et al., J. Am.
     Chem. Soc. 142, 5702 (2020) use it as the activity descriptor; the latter
     find it to be the potential-determining step on Cu, and Wang et al.,
     Nano Energy 100, 107517 (2022) screen on dG_ads < 0.
@@ -307,7 +320,8 @@ def nitrate_adsorption_descriptor(adsorption_energies, pathway_name, overpotenti
         ``U_L``        limiting potential U_eq - eta (V vs RHE)
         ``dG_at_U_L``  dG_ads at U_L (eV). Positive: nitrate does not adsorb
                        spontaneously at the potential where the reduction
-                       steps turn downhill.
+                       steps turn downhill, so no potential makes all steps
+                       downhill.
         ``dE_vs_NO3``  E(*NO3) - E(*) - E(NO3), electronic, relative to the
                        neutral gas-phase NO3 of the job; independent of the
                        pin and of the pathway (eV)

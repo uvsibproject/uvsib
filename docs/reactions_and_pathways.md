@@ -127,11 +127,32 @@ For the two nitrate pathways the first step is the nitrate adsorption,
 NO₃⁻ + \* → \*NO₃ + e⁻. The thermodynamic pin closes it (NO₃⁻ is represented
 by a neutral NO₃ radical), and its free energy is stored with every row under
 ``attributes["descriptors"]["nitrate_adsorption"]`` with the keys ``dG_0V``,
-``U_L``, ``dG_at_U_L`` and ``dE_vs_NO3``. It never enters η: it releases an
+``U_L``, ``dG_at_U_L`` and ``dE_vs_NO3``. It is left out of η: it releases an
 electron (``'e-': -1``), ΔG(U) = ΔG(0 V) − eU, so a more negative potential
-works against it (Liu 2019, Wang 2020, Wang 2022). The first reduction,
+works against it (Liu 2019, Wang 2020, Wang 2022). It can still limit the
+reaction: if ``dG_at_U_L`` is positive, no potential makes all steps downhill,
+and the report shows a warning next to η. The first reduction,
 \*NO₃ + 2(H⁺ + e⁻) → \*NO₂ + H₂O, is computed from the energies. See
 ``nitrate_adsorption_descriptor`` in ``workchains/noxrr.py``.
+
+Model conventions
+-----------------
+- NO₃⁻ + \* → \*NO₃ + e⁻ is a formal charge-balancing convention; the physical
+  charge transfer may differ from one electron. The step is closed on the
+  experimental total, so the energy of the neutral NO₃ radical cancels out of
+  every ΔG and of η (it remains only in ``dE_vs_NO3``).
+- \*NO₃ → \*NO₂ and \*NO₂ → \*NO are net two-electron deoxygenations. They enter η
+  per electron, an average that can hide a harder single transfer (via \*NO₃H,
+  \*NO₂H).
+- N₂ formation is written per nitrogen, \*N → ½ N₂ + \*; the coupling itself is
+  2 \*N → N₂ + 2 \*.
+- ``no_to_nh3_nhoh`` is a modelled surface-retained variant: in Yu 2024
+  hydroxylamine is released and then reduced.
+- ``no_to_n2o`` splits the dimer unprotonated, a simplification: in de Vooys 2001
+  and Wang 2022 it is protonated first. The dimer starts cis and N-down.
+- The first step of ``no2_to_no`` is a net step, adsorption plus dissociation.
+- ``no3_to_n2`` combines steps from several papers; no single source shows the
+  complete sequence.
 
 Sources of the implementation
 -----------------------------
@@ -417,10 +438,15 @@ With one electron per step this is the familiar `max ΔG_i`. Chemical steps
 never set η, but an uphill one can stall the cycle at any potential. A step
 with `n_e < 0` is a **counter-current step**: it releases an electron in a
 reduction (the nitrate adsorption NO₃⁻ + \* → \*NO₃ + e⁻), so driving the
-reduction harder makes it more uphill, and it never sets η either. Each stored
-row reports them under `attributes["descriptors"]["steps"]`
+reduction harder makes it more uphill, and it is not part of η either. If it is
+still uphill at `U_L`, no potential makes all steps downhill, however low η is
+(`counter_uphill_at_U_L`). The report names both kinds of uphill step next to η;
+a chemical step is highlighted above 0.75 eV, a guide value (a barrier of that
+height gives about one event per second at 300 K, and a barrier is at least as
+high as ΔG). Each stored row reports them under `attributes["descriptors"]["steps"]`
 (`pds`, `U_L`, `n_e`, `dG_per_e`, `chemical_steps`, `max_chemical_dG`,
-`max_chemical_step`, `counter_steps`, `counter_dG_at_U_L`). For CO2RR, NOXRR, ORR and NRR the signed `'e-'` counts must add
+`max_chemical_step`, `counter_steps`, `counter_dG_at_U_L`,
+`max_counter_dG_at_U_L`, `max_counter_step`, `counter_uphill_at_U_L`). For CO2RR, NOXRR, ORR and NRR the signed `'e-'` counts must add
 up to `n_electrons`, which is checked (a cycle that does not close is
 refused); the same check runs for HER and CER. Their `volmer` pathway is
 Volmer–Heyrovsky, one electron per step, so η = `|ΔG_H*|` / `|ΔG_Cl*|`.

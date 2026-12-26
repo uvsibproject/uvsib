@@ -71,6 +71,63 @@ def step_counts(step):
     return n_e, n_h
 
 
+# Guide value (eV) above which an uphill CHEMICAL step is highlighted in the
+# report. Transition-state theory, (kB T / h) exp(-dG / kB T), gives about one
+# event per second and site at 300 K for a 0.75 eV BARRIER. The calculators give
+# reaction free energies, which are only a lower bound of the barrier: a step
+# above the value is likely slow at room temperature, a step below it is not
+# proven fast. Display only; it never enters eta.
+CHEMICAL_STEP_GUIDE_EV = 0.75
+
+
+def step_equation(step):
+    """Readable equation of a pathway step dict WITHOUT proton-electron pairs
+    (chemical and counter-current steps), e.g. ``*CO → CO + *``. In a
+    counter-current step the neutral 'NO3' stands for the nitrate ion."""
+    n_e, _ = step_counts(step)
+
+    def side(sign):
+        terms = []
+        for q, c in sorted(step_species(step).items(), key=lambda qc: qc[0] == "*"):   # bare * last
+            if c * sign <= 0:
+                continue
+            n = abs(c)
+            number = "" if n == 1 else "½ " if n == 0.5 else f"{n:g} "
+            terms.append(number + ("NO3⁻" if q == "NO3" and n_e < 0 else q))
+        return terms
+
+    left, right = side(-1), side(+1)
+    if n_e < 0:
+        right.append("e⁻" if n_e == -1 else f"{-n_e:g} e⁻")
+    return " + ".join(left) + " → " + " + ".join(right)
+
+
+def step_warnings(reaction, reaction_path, dg_steps):
+    """Uphill steps that eta does not contain, for the report:
+    ``{"counter": {...}, "chemical": {...}}``, each with ``step`` (equation)
+    and ``dG`` (eV, at U_L), a key only if that step is uphill. Computed from
+    the stored step energies, so it also works for rows stored before
+    ``counter_uphill_at_U_L`` existed. Empty for OER (no such steps)."""
+    pathway = che_pathway(reaction, reaction_path) if dg_steps else None
+    if pathway is None:
+        return {}
+    steps, reduction = pathway
+    real = [s for s in steps if s]
+    info = che_step_analysis(steps, dg_steps, reduction)
+    found = {}
+    if info["counter_uphill_at_U_L"]:
+        found["counter"] = {"step": step_equation(real[info["max_counter_step"]]),
+                            "dG": info["max_counter_dG_at_U_L"], "U_L": info["U_L"]}
+    if info["max_chemical_dG"] is not None and info["max_chemical_dG"] > UPHILL_TOL_EV:
+        found["chemical"] = {"step": step_equation(real[info["max_chemical_step"]]),
+                             "dG": info["max_chemical_dG"]}
+    return found
+
+
+# dG (eV) up to which a step counts as not uphill (numerical noise only)
+UPHILL_TOL_EV = 1e-6
+
+
 def che_step_analysis(steps, dg_steps, reduction=True):
     """Split a CHE pathway into electrochemical and chemical steps.
 
@@ -94,6 +151,10 @@ def che_step_analysis(steps, dg_steps, reduction=True):
     step the potential is tuned to. It is reported with its free energy at
     the limiting potential, ``dG(U_L) = dG(0) + n_e e U_L`` (reduction) or
     ``dG(0) - n_e e U_L`` (oxidation); positive means it does not run at U_L.
+    U_L is the potential most favourable to it among those at which every
+    electrochemical step is downhill, so a positive value means that NO
+    potential makes all steps downhill, however low eta is
+    (``counter_uphill_at_U_L``).
 
     Returns a JSON-serialisable dict:
 
@@ -107,6 +168,10 @@ def che_step_analysis(steps, dg_steps, reduction=True):
         ``max_chemical_step``  its index, None if none
         ``counter_steps``      indices of the counter-current steps
         ``counter_dG_at_U_L``  their dG at U_L (eV), same order
+        ``max_counter_dG_at_U_L``  largest of them (eV), None if none
+        ``max_counter_step``   its index, None if none
+        ``counter_uphill_at_U_L``  True if it is positive: no potential makes
+                               all steps downhill
     """
     real = [s for s in steps if s]
     if len(real) != len(dg_steps):
@@ -124,6 +189,8 @@ def che_step_analysis(steps, dg_steps, reduction=True):
     worst = max(chemical, key=lambda i: dg_steps[i]) if chemical else None
     counter = [i for i, n in enumerate(n_e) if n < 0]
     sign = 1.0 if reduction else -1.0
+    counter_dg = [float(dg_steps[i] + sign * n_e[i] * u_lim) for i in counter]
+    max_counter = max(counter_dg) if counter_dg else None
     return {
         "pds": pds,
         "U_L": float(u_lim),
@@ -133,7 +200,10 @@ def che_step_analysis(steps, dg_steps, reduction=True):
         "max_chemical_dG": None if worst is None else float(dg_steps[worst]),
         "max_chemical_step": worst,
         "counter_steps": counter,
-        "counter_dG_at_U_L": [float(dg_steps[i] + sign * n_e[i] * u_lim) for i in counter],
+        "counter_dG_at_U_L": counter_dg,
+        "max_counter_dG_at_U_L": max_counter,
+        "max_counter_step": counter[counter_dg.index(max_counter)] if counter_dg else None,
+        "counter_uphill_at_U_L": max_counter is not None and max_counter > UPHILL_TOL_EV,
     }
 
 

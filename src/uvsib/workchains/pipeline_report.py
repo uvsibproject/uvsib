@@ -380,6 +380,7 @@ def reaction_results(chemical_formula, reaction, reaction_path):
     """DBSurfaceMLAdsorbate rows for one (composition, reaction, reaction_path),
     grouped by bulk structure_uuid and ranked within each bulk: most-stable-site
     ladder rows first, then single-site rows, each by ascending eta."""
+    from uvsib.workchains.utils import step_warnings   # lazy, like the other utils imports here
     rows = query_by_columns(DBSurfaceMLAdsorbate, {
         "composition": chemical_formula,
         "reaction": reaction,
@@ -409,6 +410,9 @@ def reaction_results(chemical_formula, reaction, reaction_path):
             "lattice_o": (row.attributes or {}).get("lattice_o"),
             # adsorbates at the gas level (desorbed, or bound above the gas)
             "gas_limit": (row.attributes or {}).get("gas_limit"),
+            # uphill steps that eta does not contain (nitrate adsorption at
+            # U_L, chemical steps), from the stored step energies
+            "step_warnings": step_warnings(reaction, reaction_path, row.dG_steps),
         })
     for candidates in by_uuid.values():
         candidates.sort(key=_rank_key)
@@ -2454,6 +2458,36 @@ def _gas_limit_note(candidate, esc):
             + esc("at the gas level: " + ", ".join(names)) + "</div>")
 
 
+def _step_warning_note(candidate, esc):
+    """Lines under an eta for uphill steps it does not contain: a warning if a
+    step against the reduction (nitrate adsorption) is uphill at U_L, and the
+    largest uphill chemical step, highlighted above CHEMICAL_STEP_GUIDE_EV."""
+    found = (candidate or {}).get("step_warnings") or {}
+    if not found:
+        return ""
+    from uvsib.workchains.utils import CHEMICAL_STEP_GUIDE_EV
+    out = ""
+    counter = found.get("counter")
+    if counter:
+        title = (f"{counter['step']} releases an electron, so it needs a potential above its own limit, while the "
+                 f"reduction steps need one below U_L = {counter['U_L']:.2f} V: the two ranges do not overlap. "
+                 "eta does not contain this step")
+        out += (f'<div class="text-xs mt-1 px-1.5 py-0.5 rounded {_AMBER_CHIP}" title="{esc(title)}">'
+                + esc(f"No potential makes all steps downhill: {counter['step']} is "
+                      f"{counter['dG']:+.2f} eV at U_L") + "</div>")
+    chemical = found.get("chemical")
+    if chemical:
+        slow = chemical["dG"] > CHEMICAL_STEP_GUIDE_EV
+        title = ("largest uphill chemical step: no electron is transferred, so the potential does not change it "
+                 "and eta does not contain it")
+        text = f"uphill chemical step: {chemical['step']}, {chemical['dG']:+.2f} eV"
+        if slow:
+            text += f" (above {CHEMICAL_STEP_GUIDE_EV:g} eV: likely slow at room temperature, guide value)"
+        css = f"px-1.5 py-0.5 rounded {_AMBER_CHIP}" if slow else "text-slate-500"
+        out += f'<div class="text-xs mt-1 {css}" title="{esc(title)}">{esc(text)}</div>'
+    return out
+
+
 def _single_site_note(best, single, esc):
     """The lowest single-site eta under a ladder eta (or under a surface
     without one), labelled as biased."""
@@ -2502,7 +2536,8 @@ def _eta_cell(best, esc, single=None):
     if given, the lowest single-site eta ``single`` as a secondary value."""
     if not best:
         return "&mdash;"
-    extra = _ladder_detail(best, esc) + _gas_limit_note(best, esc) + _single_site_note(best, single, esc)
+    extra = (_step_warning_note(best, esc) + _ladder_detail(best, esc) + _gas_limit_note(best, esc)
+             + _single_site_note(best, single, esc))
     unc = best.get("uncertainty")
     if not unc:
         return f'{best["eta"]:.3f} V' + extra
@@ -3248,7 +3283,12 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     (an intermediate has no valid structure, usually because every one is bonded to a lattice O)
                     shows <em>no ladder</em>. Neither reports the single-site value: a complete single site there
                     always contains an intermediate the ladder rejected, so it appears only in grey. Surfaces
-                    screened before the most-stable-site ladder existed show the single-site value.</dd>
+                    screened before the most-stable-site ladder existed show the single-site value.
+                    &eta; contains only the steps that consume electrons. Uphill steps it leaves out are named
+                    below it: nitrate adsorption if it is uphill at the limiting potential U<sub>L</sub> (then no
+                    potential makes all steps downhill), and the largest uphill chemical step, highlighted above
+                    0.75 eV. That is a guide value: a barrier of 0.75 eV gives about one event per second at
+                    300 K, and a barrier is at least as high as the reaction energy shown.</dd>
                 </div>
                 <div>
                   <dt class="font-semibold text-slate-900">Repeat (n<sub>x</sub>, n<sub>y</sub>)</dt>
