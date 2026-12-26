@@ -5,6 +5,10 @@ pathways implemented in `codes/files/adsorbates.py`, plus a list of natural
 extensions that fit the same template. All implemented reactions follow the
 computational hydrogen electrode (CHE) framework (Nørskov et al. 2004).
 
+Site notation: \* denotes a vacant adsorption site and \*X the species X adsorbed
+there. A site is a state of the surface, not necessarily one atom: it can involve
+several surface atoms.
+
 The dispatch entry point is `generate_adsorbed_structures(reaction, pathway_name)`
 in `codes/files/adsorbates.py`.
 
@@ -62,9 +66,20 @@ Pathways implemented
 - ``'co_to_c2h4'``   : 2 CO(g) → 2 \*CO → \*OCCO → \*CCHO → C₂H₄(g)              (Cu, C–C coupling)
 
 `co2_to_hcooh`: CO₂(g) + \* + H⁺ + e⁻ → \*OCHO, then \*OCHO + H⁺ + e⁻ → HCOOH(aq) + \*.
+\*OCHO can bind through one O (monodentate) or both (bidentate), depending on the
+surface; the equation is the same.
 U_eq = −0.12 V vs RHE is the CO₂(g)/HCOOH(aq) couple: CO₂(g) + 2H⁺ + 2e⁻ → HCOOH(aq). The steps are closed on this experimental total, +2 × 0.12 = +0.24 eV, in step 2; the computed gas-phase HCOOH energy therefore cancels out, and no separate entropy or solvation term is added. Acid–base speciation, HCOOH(aq) ⇌ H⁺ + HCOO⁻(aq) with pKₐ ≈ 3.75 at 298.15 K, is not modelled: at neutral and alkaline pH the predominant dissolved product is formate, not HCOOH(aq).
 
 `co_to_ch3oh`: U_eq = +0.10 V vs RHE is the CO(g)/CH₃OH(aq) couple: CO(g) + 4H⁺ + 4e⁻ → CH₃OH(aq). The steps are closed on this experimental total, −4 × 0.10 = −0.40 eV, in step 1; no separate entropy or solvation term is added. Step 5 is computed with the energy of the isolated CH₃OH molecule and is the same step, with the same ΔG, as step 6 of co2_to_ch3oh.
+
+The methanol pathways considered here, `co_to_ch3oh` and `co2_to_ch3oh`, follow the
+sequence \*CO → \*CHO → \*CHOH → \*CH₂OH → CH₃OH(aq). Alternative mechanisms involving
+formaldehyde (\*CH₂O) and methoxy (\*CH₃O) intermediates may also be accessible,
+depending on the catalyst, surface structure and reaction conditions. These
+alternative pathways are not explicitly evaluated in the present screening. The
+reported overpotentials therefore refer to the selected mechanism: they do not
+establish its kinetic dominance, and an alternative route may have a lower
+overpotential on some surfaces.
 
 `co2_to_ch3oh`: U_eq = +0.03 V vs RHE is the CO₂(g)/CH₃OH(aq) couple: CO₂(g) + 6H⁺ + 6e⁻ → CH₃OH(aq) + H₂O(l). The steps are closed on this experimental total, −6 × 0.03 = −0.18 eV, in step 1; no separate entropy or solvation term is added. Steps 3 to 6 are identical to steps 2 to 5 of co_to_ch3oh. Step 1 therefore differs from step 1 of co2_to_co, which is closed on the CO desorption: do not compare η of these two pathways directly.
 

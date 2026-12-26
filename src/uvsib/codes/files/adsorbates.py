@@ -677,8 +677,9 @@ def generate_co2rr_adsorbates(pathway_name: str) -> tuple:
         )
 
     def _ocho():
-        """*OCHO (formate) — O-down bidentate or monodentate.
-        Monodentate: O at origin; formate oriented upright.
+        """*OCHO (formate) — starts O-down, monodentate and upright (O at origin).
+        The relaxation may turn it bidentate (both O bound); that is accepted
+        as valid, but no bidentate start is built.
         """
         return _create_adsorbate_with_dummy(
             ["O", "C", "O", "H"],
