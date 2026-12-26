@@ -413,6 +413,8 @@ def reaction_results(chemical_formula, reaction, reaction_path):
             # uphill steps that eta does not contain (nitrate adsorption at
             # U_L, chemical steps), from the stored step energies
             "step_warnings": step_warnings(reaction, reaction_path, row.dG_steps),
+            # steps that combine several electrons: eta holds their average
+            "combined_steps": combined_steps(reaction, reaction_path, row.dG_steps),
         })
     for candidates in by_uuid.values():
         candidates.sort(key=_rank_key)
@@ -744,6 +746,33 @@ def step_labels(reaction, reaction_path):
     return labels
 
 
+def combined_steps(reaction, reaction_path, dg_steps):
+    """The steps of a pathway that transfer more than one electron, for the
+    report: ``[{"index", "step" ("*NO3 → *NO2"), "n_e", "sets_eta"}, ...]``,
+    empty if every electron has its own step (all pathways except the two
+    nitrate ones and co_to_c2h4). Such a step enters eta as dG / n_e, the
+    average over its electrons. The hardest single transfer in it costs at
+    least that much, so eta is a lower limit."""
+    from uvsib.workchains.utils import che_pathway, che_step_analysis, step_species
+    pathway = che_pathway(reaction, reaction_path) if dg_steps else None
+    if pathway is None:
+        return []
+    steps, reduction = pathway
+    info = che_step_analysis(steps, dg_steps, reduction)
+    labels = step_labels(reaction, reaction_path)
+    found = []
+    for i, step in enumerate(s for s in steps if s):
+        if info["n_e"][i] <= 1:
+            continue
+        end = labels[i + 1]
+        if end == "*":   # the last step: name the released product, not the empty site
+            end = " + ".join(q for q, c in step_species(step).items()
+                             if c > 0 and not q.startswith("*") and q != "H2O") or end
+        found.append({"index": i, "step": f"{labels[i]} → {end}", "n_e": info["n_e"][i],
+                      "sets_eta": i == info["pds"]})
+    return found
+
+
 def reported_pool(candidates, surfaces):
     """The candidates a bulk's reported eta is chosen from, best first if
     ``candidates`` is ranked: ladder rows, plus the single sites of surfaces
@@ -947,7 +976,8 @@ def plot_bulk_comparison(summaries, ax_ehull=None, ax_eta=None):
     """Two-panel across-bulk comparison for one composition: E-above-hull per
     bulk (with the ML selection threshold drawn in) and the best reaction-path
     eta found on each bulk -- the two numbers that most directly say which bulk
-    is worth pursuing further."""
+    is worth pursuing further. An eta bar is hatched if its candidate has a
+    highlighted step warning (see ``_step_warning_lines``)."""
     plt = _require_matplotlib()
 
     own_fig = ax_ehull is None and ax_eta is None
@@ -997,7 +1027,17 @@ def plot_bulk_comparison(summaries, ax_ehull=None, ax_eta=None):
     ax_ehull.tick_params(axis="x", rotation=45)
 
     best_eta = [s["best_candidate"]["eta"] if s["best_candidate"] else float("nan") for s in summaries]
-    ax_eta.bar(tick_labels, best_eta, color="steelblue")
+    eta_bars = ax_eta.bar(tick_labels, best_eta, color="steelblue")
+    warned = [bool(_figure_warnings(s["best_candidate"])) for s in summaries]
+    for bar, flag in zip(eta_bars, warned):
+        if flag:
+            bar.set_hatch("xx")
+            bar.set_edgecolor("orange")
+    if any(warned):
+        from matplotlib.patches import Patch
+        ax_eta.legend(handles=[Patch(facecolor="steelblue", edgecolor="orange", hatch="xx",
+                                     label="uphill step not in η")], fontsize=8, loc="upper right")
+        ax_eta.margins(y=0.2)   # room for the legend above the bars
     ax_eta.set_ylabel(r"best $\eta$ (V)")
     ax_eta.set_title("Best reaction-path candidate per bulk")
     ax_eta.tick_params(axis="x", rotation=45)
@@ -1230,7 +1270,8 @@ def plot_surface_paths(surface, reaction, reaction_path, axes=None):
     ladder kind (for the most-stable-site ladder: every other supercell) as
     thin lines. Right: the lowest-eta single-site candidate of each site type.
     The committee spread is not drawn; it is the +- on eta in the left title
-    and in the surfaces table. ``axes`` is a pair of axes; without it a new
+    and in the surfaces table. The left title also carries the highlighted
+    step warnings of the table. ``axes`` is a pair of axes; without it a new
     figure is made and ``(fig, axes)`` returned."""
     plt = _require_matplotlib()
     from uvsib.workchains.utils import potential_determining_step
@@ -1290,7 +1331,13 @@ def plot_surface_paths(surface, reaction, reaction_path, axes=None):
     kind = "Most-stable sites" if on_ladder else f"Single site ({best.get('site_type')})"
     title = f"{kind}: η = {best['eta']:.2f}{std} V" + (f", {coverage}" if coverage else "")
     if pds is not None:
-        title += f"\nPDS: {labels[pds]} → {labels[pds + 1]} ({g[pds + 1] - g[pds]:.2f} eV){model_bit}"
+        dg_pds = g[pds + 1] - g[pds]
+        n_pds = next((s["n_e"] for s in best.get("combined_steps") or [] if s["index"] == pds), 1)
+        average = f" / {n_pds} e⁻ = {dg_pds / n_pds:.2f} eV per e⁻" if n_pds > 1 else ""
+        title += f"\nPDS: {labels[pds]} → {labels[pds + 1]} ({dg_pds:.2f} eV{average}){model_bit}"
+        if average:
+            title += "\nη is a lower limit: average over the electrons of this step"
+    title = "\n".join([title] + _figure_warnings(best))
     _path_axes(ax_left, labels, title)
     ax_left.legend(fontsize=7.5, loc="best")
 
@@ -2458,23 +2505,40 @@ def _gas_limit_note(candidate, esc):
             + esc("counted as released: " + ", ".join(names)) + "</div>")
 
 
-def _step_warning_note(candidate, esc):
-    """Lines under an eta for uphill steps it does not contain: a warning if a
-    step against the reduction (nitrate adsorption) is uphill at U_L, and the
-    largest uphill chemical step, highlighted above CHEMICAL_STEP_GUIDE_EV."""
+def _combined_step_note(candidate, esc):
+    """A line under an eta whose path has steps with several electrons: eta
+    contains their average per electron and is a lower limit."""
+    steps = (candidate or {}).get("combined_steps") or []
+    if not steps:
+        return ""
+    title = ("the free energy of a step with several electrons is divided by their number; the hardest single "
+             "transfer in it costs at least this average, so with separate steps η would be the same or higher")
+    limiting = next((s for s in steps if s["sets_eta"]), None)
+    if limiting:
+        text = f"lower limit: η is set by a {limiting['n_e']} e⁻ step ({limiting['step']}), average per electron"
+    else:
+        text = ("lower limit: " + ", ".join(f"{s['step']} ({s['n_e']} e⁻)" for s in steps)
+                + (" enter" if len(steps) > 1 else " enters") + " η as an average per electron")
+    return f'<div class="text-xs text-slate-500 mt-1" title="{esc(title)}">{esc(text)}</div>'
+
+
+def _step_warning_lines(candidate):
+    """``[(text, highlighted, tooltip), ...]`` for uphill steps an eta does not
+    contain: a step against the reduction (nitrate adsorption) that is uphill
+    at U_L, always highlighted, and the largest uphill chemical step,
+    highlighted above CHEMICAL_STEP_GUIDE_EV."""
     found = (candidate or {}).get("step_warnings") or {}
     if not found:
-        return ""
+        return []
     from uvsib.workchains.utils import CHEMICAL_STEP_GUIDE_EV
-    out = ""
+    lines = []
     counter = found.get("counter")
     if counter:
         title = (f"{counter['step']} releases an electron, so it needs a potential above its own limit, while the "
                  f"reduction steps need one below U_L = {counter['U_L']:.2f} V: the two ranges do not overlap. "
                  "eta does not contain this step")
-        out += (f'<div class="text-xs mt-1 px-1.5 py-0.5 rounded {_AMBER_CHIP}" title="{esc(title)}">'
-                + esc(f"No potential makes all steps downhill: {counter['step']} is "
-                      f"{counter['dG']:+.2f} eV at U_L") + "</div>")
+        lines.append((f"No potential makes all steps downhill: {counter['step']} is "
+                      f"{counter['dG']:+.2f} eV at U_L", True, title))
     chemical = found.get("chemical")
     if chemical:
         slow = chemical["dG"] > CHEMICAL_STEP_GUIDE_EV
@@ -2483,9 +2547,25 @@ def _step_warning_note(candidate, esc):
         text = f"uphill chemical step: {chemical['step']}, {chemical['dG']:+.2f} eV"
         if slow:
             text += f" (above {CHEMICAL_STEP_GUIDE_EV:g} eV: likely slow at room temperature, guide value)"
-        css = f"px-1.5 py-0.5 rounded {_AMBER_CHIP}" if slow else "text-slate-500"
+        lines.append((text, slow, title))
+    return lines
+
+
+def _step_warning_note(candidate, esc):
+    """The ``_step_warning_lines`` of a candidate, as lines under its eta."""
+    out = ""
+    for text, highlighted, title in _step_warning_lines(candidate):
+        css = f"px-1.5 py-0.5 rounded {_AMBER_CHIP}" if highlighted else "text-slate-500"
         out += f'<div class="text-xs mt-1 {css}" title="{esc(title)}">{esc(text)}</div>'
     return out
+
+
+def _figure_warnings(candidate, width=66):
+    """The highlighted ``_step_warning_lines`` of a candidate, wrapped to fit
+    over one panel of a figure (figures get copied without the table)."""
+    import textwrap
+    return [line for text, highlighted, _ in _step_warning_lines(candidate) if highlighted
+            for line in textwrap.wrap("⚠ " + text, width, break_long_words=False, break_on_hyphens=False)]
 
 
 def _single_site_note(best, single, esc):
@@ -2536,7 +2616,8 @@ def _eta_cell(best, esc, single=None):
     if given, the lowest single-site eta ``single`` as a secondary value."""
     if not best:
         return "&mdash;"
-    extra = (_step_warning_note(best, esc) + _ladder_detail(best, esc) + _gas_limit_note(best, esc)
+    extra = (_step_warning_note(best, esc) + _combined_step_note(best, esc) + _ladder_detail(best, esc)
+             + _gas_limit_note(best, esc)
              + _single_site_note(best, single, esc))
     unc = best.get("uncertainty")
     if not unc:
@@ -3288,7 +3369,11 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     below it: nitrate adsorption if it is uphill at the limiting potential U<sub>L</sub> (then no
                     potential makes all steps downhill), and the largest uphill chemical step, highlighted above
                     0.75 eV. That is a guide value: a barrier of 0.75 eV gives about one event per second at
-                    300 K, and a barrier is at least as high as the reaction energy shown.</dd>
+                    300 K, and a barrier is at least as high as the reaction energy shown. Highlighted warnings
+                    are repeated above the reaction-path figure. A step that combines several electrons (in
+                    nitrate reduction and in CO&rarr;C<sub>2</sub>H<sub>4</sub>) enters &eta; as an average per
+                    electron. A single transfer in it can be harder, so &eta; is then marked as a
+                    <em>lower limit</em>.</dd>
                 </div>
                 <div>
                   <dt class="font-semibold text-slate-900">Repeat (n<sub>x</sub>, n<sub>y</sub>)</dt>

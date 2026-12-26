@@ -143,7 +143,8 @@ Model conventions
   every ΔG and of η (it remains only in ``dE_vs_NO3``).
 - \*NO₃ → \*NO₂ and \*NO₂ → \*NO are net two-electron deoxygenations. They enter η
   per electron, an average that can hide a harder single transfer (via \*NO₃H,
-  \*NO₂H).
+  \*NO₂H). η is then a lower limit, and the report marks it as one (also for the
+  3 e⁻ and 5 e⁻ steps of `co_to_c2h4`).
 - N₂ formation is written per nitrogen, \*N → ½ N₂ + \*; the coupling itself is
   2 \*N → N₂ + 2 \*.
 - ``no_to_nh3_nhoh`` is a modelled surface-retained variant: in Halder 2026
