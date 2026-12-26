@@ -146,7 +146,7 @@ Model conventions
   \*NO₂H).
 - N₂ formation is written per nitrogen, \*N → ½ N₂ + \*; the coupling itself is
   2 \*N → N₂ + 2 \*.
-- ``no_to_nh3_nhoh`` is a modelled surface-retained variant: in Yu 2024
+- ``no_to_nh3_nhoh`` is a modelled surface-retained variant: in Halder 2026
   hydroxylamine is released and then reduced.
 - ``no_to_n2o`` splits the dimer unprotonated, a simplification: in de Vooys 2001
   and Wang 2022 it is protonated first. The dimer starts cis and N-down.
@@ -159,11 +159,11 @@ Sources of the implementation
 - J.-X. Liu, D. Richards, N. Singh, B. R. Goldsmith, *ACS Catal.* **9**, 7052–7064 (2019), doi:10.1021/acscatal.9b02179 — Direct mechanism on stepped metals: N–O scission that leaves \*O on the surface, \*O removed as water, N + N association, N₂O from two NO\*; nitrate adsorption with ΔG(U) = ΔG − eU. Used in: no_dissociative, no_to_n2o, no2_to_no, the last step of no3_to_n2, the nitrate adsorption descriptor.
 - Y. Wang, A. Xu, Z. Wang et al., *J. Am. Chem. Soc.* **142**, 5702–5708 (2020), doi:10.1021/jacs.9b13347 — Ladder NO₃⁻ → \*NO₃ → \*NO₂ → \*NO → \*N → \*NH → \*NH₂ → \*NH₃ with two-electron deoxidation steps; nitrate adsorption limits Cu; 0.69 V vs RHE at pH 14. Used in: the first three steps of no3_to_nh3 and no3_to_n2 (nitrate adsorption, *NO₃ → *NO₂, *NO₂ → *NO), the nitrate adsorption descriptor.
 - S. Wang, H. Gao, L. Li et al., *Nano Energy* **100**, 107517 (2022), doi:10.1016/j.nanoen.2022.107517 — N-end route \*NO → \*NOH → \*N → \*NH → \*NH₂ → \*NH₃ → NH₃(g); nitrate adsorption as a screening criterion. Used in: no_to_nh3_noh, the tail of no3_to_nh3, the N–O cut of no3_to_n2, the nitrate adsorption descriptor.
-- Z. Yu, M. Gu, Y. Wang, H. Li, Y. Chen, L. Wei, *Adv. Energy Sustain. Res.* **5**, 2300284 (2024), doi:10.1002/aesr.202300284 — N-end route (eqs 13–17) and hydroxylamine route (eqs 18–20). Used in: no_to_nh3_noh, no_to_nh3_nhoh.
+- Z. Yu, M. Gu, Y. Wang, H. Li, Y. Chen, L. Wei, *Adv. Energy Sustain. Res.* **5**, 2300284 (2024), doi:10.1002/aesr.202300284 — Review with the N-end route and the hydroxylamine route. Used in: no_to_nh3_noh, no_to_nh3_nhoh.
 - F.-Y. Chen, Z.-Y. Wu, S. Gupta et al., *Nat. Nanotechnol.* **17**, 759–767 (2022), doi:10.1038/s41565-022-01121-4 — Deoxygenation that leaves O\* on the surface, removed as OH⁻ at pH 14; 0.69 V vs RHE for NO₃⁻/NH₃. Used in: the oxygen handling of the scission routes, the potential of no3_to_nh3.
-- A. C. A. de Vooys, M. T. M. Koper, R. A. van Santen, J. A. R. van Veen, *J. Catal.* **202**, 387–394 (2001), doi:10.1006/jcat.2001.3275 — NH₃ forms from adsorbed NO; N₂O forms through an NO dimer (protonated there, HN₂O₂). Used in: adsorbed \*NO as the first state of no_to_nh3_noh and no_to_nh3_nhoh, the dimer of no_to_n2o.
-- M. Duca, M. C. Figueiredo, V. Climent, P. Rodriguez, J. M. Feliu, M. T. M. Koper, *J. Am. Chem. Soc.* **133**, 10928–10939 (2011), doi:10.1021/ja203234v — Quotes the surface-science scheme NO → N + O, N + N → N₂, O removed by H. Its own N₂ route, NO + NH₂ → N₂ + H₂O, is not implemented. Used in: no_dissociative.
-- D. Halder, S. Sen, S. Roy, *Commun. Chem.* **9**, 58 (2026), doi:10.1038/s42004-025-01864-w — Review; equilibrium potentials of the nitrate couples. Used in: the potentials of no3_to_nh3 and no3_to_n2.
+- A. C. A. de Vooys, M. T. M. Koper, R. A. van Santen, J. A. R. van Veen, *J. Catal.* **202**, 387–394 (2001), doi:10.1006/jcat.2001.3275 — NH₃ forms from adsorbed NO; N₂O forms through a protonated NO dimer, HN₂O₂, from adsorbed and dissolved NO. Used in: adsorbed \*NO as the first state of no_to_nh3_noh and no_to_nh3_nhoh, the dimer of no_to_n2o.
+- M. Duca, M. C. Figueiredo, V. Climent, P. Rodriguez, J. M. Feliu, M. T. M. Koper, *J. Am. Chem. Soc.* **133**, 10928–10939 (2011), doi:10.1021/ja203234v — Background: N₂ from nitrite on Pt(100) through adsorbed NH₂ and NO. This route is not implemented and does not support the N + N association of no_dissociative.
+- D. Halder, S. Sen, S. Roy, *Commun. Chem.* **9**, 58 (2026), doi:10.1038/s42004-025-01864-w — Review; N-end route (eqs 13–17) and hydroxylamine route with release of NH₂OH (eqs 18–20), used for the order of the intermediates only; 0.69 V (NH₃) and 1.25 V (N₂) vs RHE. Used in: no_to_nh3_noh, no_to_nh3_nhoh, the potentials of no3_to_nh3 and no3_to_n2.
 
 ## CER — chlorine evolution
 Dispatch key: `{"CER": "<pathway_name>"}`. CHE referenced to the Cl⁻/Cl₂ couple
@@ -262,7 +262,7 @@ Pathways implemented
 NH₃ release: every pathway forms \*NH₃ first and releases it in a chemical step,
 like the NO / NO₃⁻ → NH₃ pathways, so η does not depend on how the release is
 written. The first NH₃ of `distal` and `alternating` leaves in the step that
-breaks the N–N bond (concerted cleavage and release). \*NH₃ that is less stable
+breaks the N–N bond (written as one net step, which does not mean that both happen at the same time). \*NH₃ that is less stable
 than released NH₃, or that desorbs during relaxation, is counted as released
 (`gas_limit`, also in `no_to_nh3_noh`, `no_to_nh3_nhoh` and `no3_to_nh3`). An
 uphill desorption is not part of η; the report names it.

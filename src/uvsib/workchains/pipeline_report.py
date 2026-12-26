@@ -578,7 +578,7 @@ def adsorbate_diagnostic_parts(diag):
         per_ads = defaultdict(int)
         for r in at_gas:
             per_ads[r["adsorbate"]] += r["count"]
-        parts.append("left into the gas (counted at the gas level): "
+        parts.append("released from the surface (release limit): "
                      + ", ".join(f"{k} ×{v}" for k, v in sorted(per_ads.items())))
     n_rejected = sum(r["count"] for r in rejected)
     if n_rejected:
@@ -2452,10 +2452,10 @@ def _gas_limit_note(candidate, esc):
     names = (candidate or {}).get("gas_limit")
     if not names:
         return ""
-    title = ("the adsorbate binds less strongly than its gas (or desorbed during relaxation), so the "
-             "path goes through the gas: G = min(G(*X), G(*) + G(X, gas)), the standard CHE scheme")
+    title = ("the adsorbate is less stable than the released species (or desorbed during relaxation), so the "
+             "path goes through the released species: G = min(G(*X), G(*) + G(X)), a convention of the calculation")
     return (f'<div class="text-xs text-slate-500 mt-1" title="{esc(title)}">'
-            + esc("at the gas level: " + ", ".join(names)) + "</div>")
+            + esc("counted as released: " + ", ".join(names)) + "</div>")
 
 
 def _step_warning_note(candidate, esc):
@@ -3272,10 +3272,10 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     supercell, every intermediate takes its lowest-energy valid configuration on the surface
                     (the standard CHE analysis), and the supercell with the lowest &eta; is shown, with the site
                     of each intermediate. Intermediates whose O is bonded to a lattice O of an oxide
-                    (O&ndash;O &lt; 1.65 &Aring;, a peroxo species) are left out. An adsorbate that binds
-                    less strongly than its gas (CO in CO<sub>2</sub>&rarr;CO, O<sub>2</sub> in the associative
-                    and 2e<sup>&minus;</sup> ORR, NH<sub>3</sub> in NRR and in NO or nitrate&rarr;NH<sub>3</sub>) is taken at the gas level, also where it desorbed during
-                    relaxation (<em>at the gas level</em>; standard CHE scheme). <em>Best single site</em>, in
+                    (O&ndash;O &lt; 1.65 &Aring;, a peroxo species) are left out. An adsorbate that is
+                    less stable than the released species (CO in CO<sub>2</sub>&rarr;CO, O<sub>2</sub> in the associative
+                    and 2e<sup>&minus;</sup> ORR, NH<sub>3</sub> in NRR and in NO or nitrate&rarr;NH<sub>3</sub>) is counted as released, also where it desorbed during
+                    relaxation (<em>counted as released</em>). <em>Best single site</em>, in
                     grey, is the lowest &eta; over sites that hold every intermediate on the same starting
                     site; as the minimum over many sites it is biased low and is not comparable with
                     literature values. A surface whose ladders all lie above the &eta; limit shows

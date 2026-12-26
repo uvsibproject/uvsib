@@ -1189,9 +1189,10 @@ def generate_noxrr_adsorbates(pathway_name: str) -> tuple:
     Chen et al. *Nat. Nanotechnol.* **17**, 759 (2022) — deoxygenation leaving O*.
     de Vooys et al. *J. Catal.* **202**, 387 (2001) — NH₃ from adsorbed NO,
         N₂O through an NO dimer.
-    Duca et al. *J. Am. Chem. Soc.* **133**, 10928 (2011) — NO dissociation
-        and N + N in the surface-science scheme.
-    Halder, Sen & Roy *Commun. Chem.* **9**, 58 (2026) — review.
+    Duca et al. *J. Am. Chem. Soc.* **133**, 10928 (2011) — N₂ through
+        adsorbed NH₂ and NO on Pt(100); background, not implemented.
+    Halder, Sen & Roy *Commun. Chem.* **9**, 58 (2026) — review; N-end
+        and hydroxylamine routes.
     """
 
     # =========================================================================

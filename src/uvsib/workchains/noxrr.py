@@ -33,20 +33,23 @@ Wang et al., Nano Energy 100, 107517 (2022), doi:10.1016/j.nanoen.2022.107517
     N-end route *NO -> *NOH -> *N -> *NH -> *NH2 -> *NH3 -> NH3(g).
     -> no_to_nh3_noh, tail of no3_to_nh3, N-O cut of no3_to_n2
 Yu et al., Adv. Energy Sustain. Res. 5, 2300284 (2024), doi:10.1002/aesr.202300284
-    N-end route (eqs 13-17) and hydroxylamine route (eqs 18-20).
+    Review with the N-end route and the hydroxylamine route.
     -> no_to_nh3_noh, no_to_nh3_nhoh
 Chen et al., Nat. Nanotechnol. 17, 759 (2022), doi:10.1038/s41565-022-01121-4
     Deoxygenation that leaves O*, removed as OH- at pH 14; 0.69 V vs RHE.
     -> oxygen handling of the scission routes, potential of no3_to_nh3
 de Vooys et al., J. Catal. 202, 387 (2001), doi:10.1006/jcat.2001.3275
-    NH3 forms from adsorbed NO; N2O forms through an NO dimer (protonated
-    there, HN2O2).
+    NH3 forms from adsorbed NO; N2O forms through a protonated NO dimer, HN2O2,
+    from adsorbed and dissolved NO.
     -> adsorbed *NO as first state of no_to_nh3_*, dimer of no_to_n2o
 Duca et al., J. Am. Chem. Soc. 133, 10928 (2011), doi:10.1021/ja203234v
-    Quotes the surface-science scheme NO -> N + O, N + N -> N2, O removed by H.
-    -> no_dissociative. Its own N2 route, NO + NH2 -> N2 + H2O, is not implemented.
+    N2 from nitrite on Pt(100) through adsorbed NH2 and NO. Background only: this
+    route is not implemented and does not support the N + N association.
 Halder, Sen & Roy, Commun. Chem. 9, 58 (2026), doi:10.1038/s42004-025-01864-w
-    Review; equilibrium potentials of the nitrate couples.
+    Review; N-end route (eqs 13-17) and hydroxylamine route with release of
+    NH2OH (eqs 18-20), used for the order of the intermediates only; 0.69 V (NH3)
+    and 1.25 V (N2) vs RHE.
+    -> no_to_nh3_noh, no_to_nh3_nhoh, potentials of no3_to_nh3 and no3_to_n2
 """
 
 from uvsib.workchains.utils import load_zpe, che_overpotential
@@ -167,7 +170,10 @@ NOXRR_PATHWAYS = {
         # 8 e- the couple shifts -7.4 mV/pH on the RHE scale, so the 0.69 V vs
         # RHE quoted in the eNO3RR literature (Halder, Sen & Roy, Commun. Chem.
         # 9, 58 (2026)) is this same couple at pH 14 (about 0.70 V), not an
-        # aqueous-NH3 value. The shift applies to the equilibrium reference.
+        # aqueous-NH3 value. eta is calculated at pH 0. The shift enters
+        # eta = U_eq - U_L: U_L does not move on the RHE scale, so eta at pH 14
+        # would be 0.10 V lower, while the nitrate adsorption would be 0.83 eV
+        # more uphill at the same potential vs RHE.
         #
         # pin_step=0: the thermodynamic pin closes the nitrate ADSORPTION
         # NO3- + * -> *NO3 + e- instead of the NH3 release. 'NO3' is a neutral
@@ -296,7 +302,7 @@ def nitrate_adsorption_descriptor(adsorption_energies, pathway_name, overpotenti
 
         dG_ads(U) = dG_ads(0 V) - e U                     (U vs RHE)
 
-    (Liu et al., ACS Catal. 9, 7052 (2019), eq. 6), and is left out of eta
+    (Liu et al., ACS Catal. 9, 7052 (2019)), and is left out of eta
     (a counter-current step, 'e-': -1). It can still limit the reaction: if
     ``dG_at_U_L`` is positive, no potential makes all steps downhill. Liu et al. and Wang et al., J. Am.
     Chem. Soc. 142, 5702 (2020) use it as the activity descriptor; the latter
