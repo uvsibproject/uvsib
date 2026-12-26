@@ -2526,7 +2526,9 @@ def _step_warning_lines(candidate):
     """``[(text, highlighted, tooltip), ...]`` for uphill steps an eta does not
     contain: a step against the reduction (nitrate adsorption) that is uphill
     at U_L, always highlighted, and the largest uphill chemical step,
-    highlighted above CHEMICAL_STEP_GUIDE_EV."""
+    highlighted above CHEMICAL_STEP_GUIDE_EV. Either one means that no
+    potential makes all steps downhill, so the first line marks eta as a
+    restricted score (highlighted if one of the steps is)."""
     found = (candidate or {}).get("step_warnings") or {}
     if not found:
         return []
@@ -2537,8 +2539,7 @@ def _step_warning_lines(candidate):
         title = (f"{counter['step']} releases an electron, so it needs a potential above its own limit, while the "
                  f"reduction steps need one below U_L = {counter['U_L']:.2f} V: the two ranges do not overlap. "
                  "eta does not contain this step")
-        lines.append((f"No potential makes all steps downhill: {counter['step']} is "
-                      f"{counter['dG']:+.2f} eV at U_L", True, title))
+        lines.append((f"uphill at U_L: {counter['step']}, {counter['dG']:+.2f} eV", True, title))
     chemical = found.get("chemical")
     if chemical:
         slow = chemical["dG"] > CHEMICAL_STEP_GUIDE_EV
@@ -2548,7 +2549,11 @@ def _step_warning_lines(candidate):
         if slow:
             text += f" (above {CHEMICAL_STEP_GUIDE_EV:g} eV: likely slow at room temperature, guide value)"
         lines.append((text, slow, title))
-    return lines
+    title = ("eta contains only the steps that consume electrons in the direction of the reaction. The uphill steps "
+             "named here are not in it, and no potential makes them downhill together with the others. Step energies "
+             "hold no entropy or solvation terms, so a small positive value is within the error of the model")
+    return [("Restricted score: no potential makes all steps downhill in this model",
+             any(highlighted for _, highlighted, _ in lines), title)] + lines
 
 
 def _step_warning_note(candidate, esc):
@@ -2560,7 +2565,7 @@ def _step_warning_note(candidate, esc):
     return out
 
 
-def _figure_warnings(candidate, width=66):
+def _figure_warnings(candidate, width=72):
     """The highlighted ``_step_warning_lines`` of a candidate, wrapped to fit
     over one panel of a figure (figures get copied without the table)."""
     import textwrap
@@ -3366,9 +3371,10 @@ def render_html_report(chemical_formula, reaction, reaction_path, summaries=None
                     always contains an intermediate the ladder rejected, so it appears only in grey. Surfaces
                     screened before the most-stable-site ladder existed show the single-site value.
                     &eta; contains only the steps that consume electrons. Uphill steps it leaves out are named
-                    below it: nitrate adsorption if it is uphill at the limiting potential U<sub>L</sub> (then no
-                    potential makes all steps downhill), and the largest uphill chemical step, highlighted above
-                    0.75 eV. That is a guide value: a barrier of 0.75 eV gives about one event per second at
+                    below it: nitrate adsorption if it is uphill at the limiting potential U<sub>L</sub>, and the
+                    largest uphill chemical step, highlighted above 0.75 eV. With either one, no potential makes all
+                    steps downhill in this model, and &eta; is marked as a <em>restricted score</em>. &eta; itself
+                    and the choice of the lowest &eta; do not change. That is a guide value: a barrier of 0.75 eV gives about one event per second at
                     300 K, and a barrier is at least as high as the reaction energy shown. Highlighted warnings
                     are repeated above the reaction-path figure. A step that combines several electrons (in
                     nitrate reduction and in CO&rarr;C<sub>2</sub>H<sub>4</sub>) enters &eta; as an average per
