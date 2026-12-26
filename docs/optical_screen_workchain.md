@@ -200,14 +200,14 @@ Written by the runner, then extended by `OpticalScreenWorkChain.store_results`
 
 ```json
 {
-  "u_red": -0.11, "u_ox": 1.23,
+  "u_red": -0.10, "u_ox": 1.23,
   "margin_required_V": 0.2,
-  "min_gap_eV": 1.74,
-  "margin_reduction_V": 0.49,   // head-room: u_red - E_CB
+  "min_gap_eV": 1.73,
+  "margin_reduction_V": 0.50,   // head-room: u_red - E_CB
   "margin_oxidation_V": 0.57,   // head-room: E_VB - u_ox
   "straddles": true,
   "role": "reduction",          // material's role in a solar-fuel cell
-  "label": "CO2RR:co_to_co (u_red=-0.11 V)  vs  O2/H2O"
+  "label": "CO2RR:co2_to_co (u_red=-0.10 V)  vs  O2/H2O"
 }
 ```
 

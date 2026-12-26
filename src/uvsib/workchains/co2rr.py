@@ -22,9 +22,10 @@ dissolved product is formate, not HCOOH(aq).
 
 CH3OH(aq) as the product
 ------------------------
-Both methanol pathways refer to CH3OH(aq). The potentials are Hess-consistent,
-6 * 0.03 = 2 * (-0.11) + 4 * 0.10, i.e. +0.22 - 0.40 = -0.18 eV; no explicit
-entropy or solvation term is added. Both are closed on their first step
+Both methanol pathways refer to CH3OH(aq). The potentials are used as rounded
+here, so the totals agree within rounding only: -6 * 0.03 = -0.18 eV directly,
++2 * 0.10 - 4 * 0.10 = -0.20 eV through CO (-0.187 eV unrounded, both ways). No
+explicit entropy or solvation term is added. Both are closed on their first step
 (pin_step 0: CO adsorption, CO2 activation), so all steps from *CO to CH3OH(aq)
 are the same in the two pathways; the last one is computed with the isolated
 CH3OH molecule. The closed step of co2_to_ch3oh differs from the first step of
@@ -68,7 +69,7 @@ _ZPE = load_zpe("co2rr")
 # reported next to eta (utils.che_step_analysis).
 CO2RR_PATHWAYS = {
     "co2_to_co": {
-        "equilibrium_potential": -0.11,  # V vs RHE (CO2/CO, standard dGf)
+        "equilibrium_potential": -0.10,  # V vs RHE (CO2/CO, standard dGf: -0.104; Nitopi 2019, Table 2)
         "n_electrons": 2,
         "gas_limit": ["*CO"],            # *CO above CO(g) leaves (utils.che_overpotential)
         "steps": [
