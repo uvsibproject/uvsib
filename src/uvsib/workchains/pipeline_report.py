@@ -719,7 +719,8 @@ def step_labels(reaction, reaction_path):
     """Free-energy-diagram x-axis labels lining up with one candidate's
     ``dG_cumulative``, derived from the SAME ``*_PATHWAYS`` step dict
     AdsorbatesWorkChain used to compute it -- each step's newly formed
-    ``*``-prefixed species (coefficient +1) -- so labels can never drift out of
+    ``*``-prefixed species, with its number if the step forms more than one
+    (N2 + 2* -> "2 *N") -- so labels can never drift out of
     sync with the numbers. Returns ``None`` if the reaction/reaction_path is
     unrecognized. OER has no ``*_PATHWAYS`` dict (its steps are hard-coded in
     ``oer.py``), so its 5 labels are hard-coded here to match."""
@@ -740,8 +741,9 @@ def step_labels(reaction, reaction_path):
 
     labels = ["*"]
     for step in pathways[reaction_path]["steps"][1:]:
-        formed = [species for species, coeff in step.items()
-                  if coeff == 1 and species.startswith("*")]
+        formed = [species if coeff == 1 else f"{coeff:g} {species}"
+                  for species, coeff in step.items()
+                  if coeff >= 1 and species.startswith("*")]
         labels.append(formed[0] if formed else f"step {len(labels)}")
     return labels
 
